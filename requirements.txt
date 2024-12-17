@@ -1,0 +1,11 @@
+# Requirements for Backend
+Flask==3.0.0
+Flask-SQLAlchemy==3.1.1
+
+# Requirements for Frontend 
+
+
+# Requirements for CLI Client
+
+
+# General Testing and Dev Tools
