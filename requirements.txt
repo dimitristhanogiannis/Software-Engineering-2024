@@ -1,6 +1,8 @@
 # Requirements for Backend
-Flask==3.0.0
-Flask-SQLAlchemy==3.1.1
+Flask
+Flask-RESTful
+Flask-SQLAlchemy
+mysql-connector-python
 
 # Requirements for Frontend 
 
