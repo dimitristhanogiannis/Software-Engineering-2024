@@ -1,45 +1,52 @@
 #Εδω θα ορίζουμε όλα τα endpoints
 
-from flask import jsonify, request
+from flask import jsonify, request, Response
 from flask_restful import Resource
-from app import api 
+from app import api
 from app.services import adding, get_user_info, healthcheck, reset_stations, reset_passes, add_passes, toll_station_passes, pass_analysis, passes_cost, charges_by
 import traceback
+import csv
+import io
+
+# Συνάρτηση για τη μετατροπή σε CSV
+def convert_to_csv(data):
+    if isinstance(data, list) and len(data) > 0:
+        output = io.StringIO()
+        writer = csv.DictWriter(output, fieldnames=data[0].keys(), delimiter=',')
+        writer.writeheader()
+        writer.writerows(data)
+        output.seek(0)
+        return output.getvalue()
+    return ""
+
+# Base URL: https://localhost:9115/api
 
 # Endpoint για Login
 class Login(Resource):
     def post(self):
         try:
-            # Εξασφαλίζουμε ότι η αίτηση είναι σε μορφή JSON
             if not request.is_json:
                 return {'message': 'Request must be JSON'}, 400
 
-            # Λήψη δεδομένων από τη φόρμα
             posted_data = request.get_json(force=True, silent=True)
             
-            # Έλεγχος για ύπαρξη username και password
             if not posted_data or 'username' not in posted_data or 'password' not in posted_data:
                 return {'message': 'Username and password are required'}, 400
 
             username = posted_data['username']
             password = posted_data['password']
 
-            # Παράδειγμα αποθήκευσης χρηστών (για χρήση με βάση δεδομένων)
             users_db = {
-                "testuser": {"password": "testpassword", "token": "FOO"}  # Παράδειγμα χρήστη
+                "testuser": {"password": "testpassword", "token": "FOO"}  
             }
             
-            # Έλεγχος αν ο χρήστης υπάρχει και αν ο κωδικός είναι σωστός
             if username in users_db and users_db[username]["password"] == password:
-                # Επιστροφή του token σε περίπτωση επιτυχούς αυθεντικοποίησης
                 return jsonify({"token": users_db[username]["token"]}), 200
             else:
                 return {'message': 'Invalid credentials'}, 401
 
         except Exception as e:
-            print("Full error traceback:")
             traceback.print_exc()
-            
             return {
                 'message': 'An error occurred', 
                 'error': str(e),
@@ -50,19 +57,13 @@ class Login(Resource):
 class Logout(Resource):
     def post(self):
         try:
-            # Λήψη του token από τον custom header X-OBSERVATORY-AUTH
             token = request.headers.get('X-OBSERVATORY-AUTH')
-            
             if token is None:
                 return {'message': 'Token is required'}, 400
-
-            # Συνήθως, εδώ θα πρέπει να γίνει η λήψη του token και η διαγραφή του ή ανανέωση
             return '', 200
 
         except Exception as e:
-            print("Full error traceback:")
             traceback.print_exc()
-            
             return {
                 'message': 'An error occurred', 
                 'error': str(e),
@@ -73,17 +74,14 @@ class Logout(Resource):
 class Healthcheck(Resource):
     def get(self):
         try:
-            # Εκτέλεση της συνάρτησης healthcheck (απαιτεί την υλοποίηση της)
             status = healthcheck()
             
             if status['status'] == 'OK':
                 return jsonify(status), 200
             else:
-                return jsonify(status), 204  # No content since the status is not 'OK'
+                return jsonify(status), 401
         except Exception as e:
-            print("Full error traceback:")
             traceback.print_exc()
-            
             return {
                 'message': 'An error occurred', 
                 'error': str(e),
@@ -94,7 +92,6 @@ class Healthcheck(Resource):
 class ResetStations(Resource):
     def post(self):
         try:
-            # Επαναφορά σταθμών
             status = reset_stations()
 
             if status['status'] == 'OK':
@@ -102,9 +99,7 @@ class ResetStations(Resource):
             else:
                 return jsonify(status), 400
         except Exception as e:
-            print("Full error traceback:")
             traceback.print_exc()
-            
             return {
                 'message': 'An error occurred', 
                 'error': str(e),
@@ -115,7 +110,6 @@ class ResetStations(Resource):
 class ResetPasses(Resource):
     def post(self):
         try:
-            # Επαναφορά διελεύσεων
             status = reset_passes()
 
             if status['status'] == 'OK':
@@ -123,9 +117,7 @@ class ResetPasses(Resource):
             else:
                 return jsonify(status), 400
         except Exception as e:
-            print("Full error traceback:")
             traceback.print_exc()
-            
             return {
                 'message': 'An error occurred', 
                 'error': str(e),
@@ -136,7 +128,6 @@ class ResetPasses(Resource):
 class AddPasses(Resource):
     def post(self):
         try:
-            # Ανάγνωση αρχείου CSV και επεξεργασία διελεύσεων
             status = add_passes()
 
             if status['status'] == 'OK':
@@ -144,9 +135,7 @@ class AddPasses(Resource):
             else:
                 return jsonify(status), 400
         except Exception as e:
-            print("Full error traceback:")
             traceback.print_exc()
-            
             return {
                 'message': 'An error occurred', 
                 'error': str(e),
@@ -157,18 +146,16 @@ class AddPasses(Resource):
 class TollStationPasses(Resource):
     def get(self, tollStationID, date_from, date_to):
         try:
-            # Κλήση της συνάρτησης για να πάρουμε τις διελεύσεις από το σταθμό
+            format_param = request.args.get('format', default='json')
             result = toll_station_passes(tollStationID, date_from, date_to)
             
-            # Αν δεν υπάρχουν διελεύσεις, επιστρέφουμε No content
-            if not result:
-                return '', 204
-            
-            return jsonify(result), 200
+            if format_param == 'csv':
+                csv_data = convert_to_csv(result)
+                return Response(csv_data, mimetype='text/csv')
+            else:
+                return jsonify(result), 200
         except Exception as e:
-            print("Full error traceback:")
             traceback.print_exc()
-            
             return {
                 'message': 'An error occurred', 
                 'error': str(e),
@@ -179,18 +166,16 @@ class TollStationPasses(Resource):
 class PassAnalysis(Resource):
     def get(self, stationOpID, tagOpID, date_from, date_to):
         try:
-            # Κλήση της συνάρτησης για την ανάλυση διελεύσεων
+            format_param = request.args.get('format', default='json')
             result = pass_analysis(stationOpID, tagOpID, date_from, date_to)
-            
-            # Αν δεν υπάρχουν αποτελέσματα, επιστρέφουμε No content
-            if not result:
-                return '', 204
-            
-            return jsonify(result), 200
+
+            if format_param == 'csv':
+                csv_data = convert_to_csv(result)
+                return Response(csv_data, mimetype='text/csv')
+            else:
+                return jsonify(result), 200
         except Exception as e:
-            print("Full error traceback:")
             traceback.print_exc()
-            
             return {
                 'message': 'An error occurred', 
                 'error': str(e),
@@ -201,18 +186,16 @@ class PassAnalysis(Resource):
 class PassesCost(Resource):
     def get(self, tollOpID, tagOpID, date_from, date_to):
         try:
-            # Κλήση της συνάρτησης για το κόστος των διελεύσεων
+            format_param = request.args.get('format', default='json')
             result = passes_cost(tollOpID, tagOpID, date_from, date_to)
-            
-            # Αν δεν υπάρχουν αποτελέσματα, επιστρέφουμε No content
-            if not result:
-                return '', 204
-            
-            return jsonify(result), 200
+
+            if format_param == 'csv':
+                csv_data = convert_to_csv(result)
+                return Response(csv_data, mimetype='text/csv')
+            else:
+                return jsonify(result), 200
         except Exception as e:
-            print("Full error traceback:")
             traceback.print_exc()
-            
             return {
                 'message': 'An error occurred', 
                 'error': str(e),
@@ -223,18 +206,16 @@ class PassesCost(Resource):
 class ChargesBy(Resource):
     def get(self, tollOpID, date_from, date_to):
         try:
-            # Κλήση της συνάρτησης για τις χρεώσεις από άλλους λειτουργούς
+            format_param = request.args.get('format', default='json')
             result = charges_by(tollOpID, date_from, date_to)
-            
-            # Αν δεν υπάρχουν αποτελέσματα, επιστρέφουμε No content
-            if not result:
-                return '', 204
-            
-            return jsonify(result), 200
+
+            if format_param == 'csv':
+                csv_data = convert_to_csv(result)
+                return Response(csv_data, mimetype='text/csv')
+            else:
+                return jsonify(result), 200
         except Exception as e:
-            print("Full error traceback:")
             traceback.print_exc()
-            
             return {
                 'message': 'An error occurred', 
                 'error': str(e),
