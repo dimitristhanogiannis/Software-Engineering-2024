@@ -18,7 +18,8 @@ VALUES
   ('user3', 'user3@example.com');
 
 
-
+/* Για απομακρυσμενη συνδεση 
 CREATE USER 'root'@'%' IDENTIFIED BY 'dimitris1234';
 GRANT ALL PRIVILEGES ON *.* TO 'root'@'%' WITH GRANT OPTION;
 FLUSH PRIVILEGES;
+*/
