@@ -3,7 +3,7 @@
 from flask import jsonify, request, Response
 from flask_restful import Resource
 from app import api
-from app.services import login_service, logout_service#, healthcheck, reset_stations, reset_passes, add_passes, toll_station_passes, pass_analysis, passes_cost, charges_by
+from app.services import adding, get_user_info, login_service, logout_service#, healthcheck, reset_stations, reset_passes, add_passes, toll_station_passes, pass_analysis, passes_cost, charges_by
 import traceback
 import csv
 import io
@@ -20,6 +20,24 @@ def convert_to_csv(data):
     return ""
 
 # Base URL: https://localhost:9115/api
+
+class Add(Resource):
+    def post(self):
+        postedData = request.get_json()
+        x = postedData["x"]
+        y = postedData["y"]
+        r = adding(x, y)
+        return {"Sum": r, "Status Code": 200}, 200
+
+class GetUserEmail(Resource):
+    def post(self):
+        try:
+            posted_data = request.get_json()
+            username = posted_data.get("username")
+            user = get_user_info(username)
+            return {"email": user.email}, 200
+        except Exception as e:
+            return {"message": "An error occurred", "error": str(e)}, 500
 
 # Endpoint για Login
 class Login(Resource):
@@ -208,6 +226,8 @@ class ChargesBy(Resource):
             }, 500
 
 # Προσθήκη των νέων endpoints στην εφαρμογή Flask
+api.add_resource(Add, "/api/add")
+api.add_resource(GetUserEmail, "/api/get_email")
 api.add_resource(Login, "/api/login")
 api.add_resource(Logout, "/api/logout")
 api.add_resource(Healthcheck, "/api/admin/healthcheck")
