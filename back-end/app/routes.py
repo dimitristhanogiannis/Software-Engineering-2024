@@ -3,7 +3,7 @@
 from flask import jsonify, request, Response
 from flask_restful import Resource
 from app import api
-from app.services import adding, get_user_info, healthcheck, reset_stations, reset_passes, add_passes, toll_station_passes, pass_analysis, passes_cost, charges_by
+from app.services import login_service, logout_service#, healthcheck, reset_stations, reset_passes, add_passes, toll_station_passes, pass_analysis, passes_cost, charges_by
 import traceback
 import csv
 import io
@@ -27,28 +27,16 @@ class Login(Resource):
         try:
             if not request.is_json:
                 return {'message': 'Request must be JSON'}, 400
-
-            posted_data = request.get_json(force=True, silent=True)
             
+            posted_data = request.get_json(force=True, silent=True)
             if not posted_data or 'username' not in posted_data or 'password' not in posted_data:
                 return {'message': 'Username and password are required'}, 400
-
-            username = posted_data['username']
-            password = posted_data['password']
-
-            users_db = {
-                "testuser": {"password": "testpassword", "token": "FOO"}  
-            }
             
-            if username in users_db and users_db[username]["password"] == password:
-                return jsonify({"token": users_db[username]["token"]}), 200
-            else:
-                return {'message': 'Invalid credentials'}, 401
-
+            return login_service(posted_data)
         except Exception as e:
             traceback.print_exc()
             return {
-                'message': 'An error occurred', 
+                'message': 'An error occurred',
                 'error': str(e),
                 'detailed_error': traceback.format_exc()
             }, 500
@@ -57,15 +45,12 @@ class Login(Resource):
 class Logout(Resource):
     def post(self):
         try:
-            token = request.headers.get('X-OBSERVATORY-AUTH')
-            if token is None:
-                return {'message': 'Token is required'}, 400
-            return '', 200
-
+            token = request.headers.get('X-OBSERVATORY-AUTH')  # Ανάκτηση του token
+            return logout_service(token)  # Περνάμε το token, όχι headers
         except Exception as e:
             traceback.print_exc()
             return {
-                'message': 'An error occurred', 
+                'message': 'An error occurred',
                 'error': str(e),
                 'detailed_error': traceback.format_exc()
             }, 500
