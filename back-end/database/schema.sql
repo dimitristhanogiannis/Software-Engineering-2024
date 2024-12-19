@@ -16,3 +16,9 @@ VALUES
   ('user1', 'user1@example.com'),
   ('user2', 'user2@example.com'),
   ('user3', 'user3@example.com');
+
+
+
+CREATE USER 'root'@'%' IDENTIFIED BY 'dimitris1234';
+GRANT ALL PRIVILEGES ON *.* TO 'root'@'%' WITH GRANT OPTION;
+FLUSH PRIVILEGES;
