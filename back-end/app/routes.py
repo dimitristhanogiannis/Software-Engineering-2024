@@ -73,6 +73,8 @@ class Logout(Resource):
                 'detailed_error': traceback.format_exc()
             }, 500
 
+
+
 # Endpoint για healthcheck
 class Healthcheck(Resource):
     def get(self):
