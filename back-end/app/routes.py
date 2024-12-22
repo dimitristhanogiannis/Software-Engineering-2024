@@ -3,10 +3,12 @@
 from flask import jsonify, request, Response
 from flask_restful import Resource
 from app import api
-from app.services import adding, get_user_info, login_service, logout_service#, healthcheck, reset_stations, reset_passes, add_passes, toll_station_passes, pass_analysis, passes_cost, charges_by
+from app.services import adding, get_user_info, login_service, logout_service, healthcheck#, reset_stations, reset_passes, add_passes, toll_station_passes, pass_analysis, passes_cost, charges_by
 import traceback
 import csv
 import io
+from flask import request
+import pymysql
 
 # Συνάρτηση για τη μετατροπή σε CSV
 def convert_to_csv(data):
@@ -84,24 +86,63 @@ class Logout(Resource):
 
 
 
-# Endpoint για healthcheck
 class Healthcheck(Resource):
     def get(self):
         try:
-            status = healthcheck()
+            # Extract user credentials or token
+            username = request.headers.get("Username")
+            password = request.headers.get("Password")
             
-            if status['status'] == 'OK':
-                return jsonify(status), 200
-            else:
-                return jsonify(status), 401
+            if not username or not password:
+                return {
+                    "status": "failed",
+                    "dbconnection": "mysql://root@localhost/soft_eng_tolls"
+                }, 401
+
+            # Check if the user is an admin
+            connection = pymysql.connect(
+                host="localhost",
+                user="root",
+                password="",
+                database="soft_eng_tolls",
+            )
+            
+            try:
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        """
+                        SELECT 1 
+                        FROM admin
+                        JOIN users ON admin.user_id = users.user_id
+                        WHERE username = %s AND pass = %s
+                        """,
+                        (username, password),
+                    )
+                    result = cursor.fetchone()
+                
+                if not result:
+                    return {
+                        "status": "failed",
+                        "dbconnection": "mysql://root@localhost/soft_eng_tolls"
+                    }, 401
+                
+                # Call healthcheck function
+                status = healthcheck()
+                if status['status'] == 'OK':
+                    return status, 200
+                else:
+                    return status, 401
+            
+            finally:
+                connection.close()
+
         except Exception as e:
             traceback.print_exc()
             return {
-                'message': 'An error occurred', 
-                'error': str(e),
-                'detailed_error': traceback.format_exc()
-            }, 500
-
+                "status": "failed",
+                "dbconnection": "mysql://root@localhost/soft_eng_tolls"
+            }, 401
+        
 # Endpoint για επαναφορά των σταθμών διοδίων
 class ResetStations(Resource):
     def post(self):

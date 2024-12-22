@@ -3,6 +3,7 @@ from app import db
 from app.models import User
 import traceback
 import mysql.connector
+import pymysql
 
 # Ορισμός των service functions
 
@@ -130,3 +131,59 @@ def logout_service(token):
             "error": str(e),
             "detailed_error": traceback.format_exc(),
         }, 500
+
+def healthcheck(connection_details=None):
+    # Default connection details if none are provided
+    connection_details = connection_details or {
+        "host": "localhost",
+        "user": "root",
+        "password": "",
+        "database": "soft_eng_tolls"
+    }
+    
+    # Construct a readable connection string for debugging
+    connection_string = f"mysql://{connection_details['user']}@{connection_details['host']}/{connection_details['database']}"
+
+    try:
+        # Establish a connection to the database
+        connection = pymysql.connect(
+            host=connection_details["host"],
+            user=connection_details["user"],
+            password=connection_details["password"],
+            database=connection_details["database"],
+        )
+
+        try:
+            with connection.cursor() as cursor:
+                # Query to count the number of toll stations
+                cursor.execute("SELECT COUNT(*) FROM toll;")
+                n_stations = cursor.fetchone()[0]
+
+                # Query to count the number of tags
+                cursor.execute("SELECT COUNT(*) FROM tag;")
+                n_tags = cursor.fetchone()[0]
+
+                # Query to count the number of passes
+                cursor.execute("SELECT COUNT(*) FROM pass;")
+                n_passes = cursor.fetchone()[0]
+
+            # If all queries succeed, return the success response
+            return {
+                "status": "OK",
+                "dbconnection": connection_string,
+                "n_stations": n_stations,
+                "n_tags": n_tags,
+                "n_passes": n_passes,
+            }
+        finally:
+            connection.close()
+
+    except Exception as e:
+        # Log traceback for debugging
+        traceback.print_exc()
+
+        # Return failure response with just status and dbconnection
+        return {
+            "status": "failed",
+            "dbconnection": connection_string
+        }
