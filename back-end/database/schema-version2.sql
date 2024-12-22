@@ -1,6 +1,6 @@
 DROP SCHEMA IF EXISTS soft_eng_tolls;
 CREATE SCHEMA soft_eng_tolls;
-
+USE soft_eng_tolls;
 -- Users Table
 CREATE TABLE soft_eng_tolls.`users` (
   user_id INT NOT NULL,
@@ -95,14 +95,6 @@ CREATE TABLE soft_eng_tolls.`tag_has_operator` (
   FOREIGN KEY (tag_ref) REFERENCES tag (tag_ref)
 );
 
--- Pass-Tag Relationship
-CREATE TABLE soft_eng_tolls.`pass_uses_tag` (
-  tag_ref VARCHAR(10) NOT NULL,
-  pass_id INT NOT NULL,
-  PRIMARY KEY (tag_ref, pass_id),
-  FOREIGN KEY (pass_id) REFERENCES pass (pass_id),
-  FOREIGN KEY (tag_ref) REFERENCES tag (tag_ref)
-);
 
 -- Toll-Operator Relationship
 CREATE TABLE soft_eng_tolls.`toll_belongsto_operator` (
@@ -112,3 +104,91 @@ CREATE TABLE soft_eng_tolls.`toll_belongsto_operator` (
   FOREIGN KEY (toll_id) REFERENCES toll (toll_id),
   FOREIGN KEY (user_id) REFERENCES operator (user_id)
 );
+
+
+
+-- Trigger για ενημερωση tables κατα την εισαγωγη των tolls
+DELIMITER $$
+
+CREATE TRIGGER insert_pass_creates_tag_and_operator
+AFTER INSERT ON pass
+FOR EACH ROW
+BEGIN
+    -- Insert into the 'tag' table if it doesn't already exist
+    IF NOT EXISTS (
+        SELECT 1 FROM tag WHERE tag_ref = NEW.tag_ref
+    ) THEN
+        INSERT INTO tag (tag_ref, balance, tag_operator_id)
+        VALUES (NEW.tag_ref, 0.00, NEW.tag_operator_id);
+    END IF;
+
+    -- Insert into 'tag_has_operator' to establish the relationship
+    IF NOT EXISTS (
+        SELECT 1 FROM tag_has_operator 
+        WHERE user_id = (SELECT user_id FROM operator WHERE operator_id = NEW.tag_operator_id)
+          AND tag_ref = NEW.tag_ref
+    ) THEN
+        INSERT INTO tag_has_operator (user_id, tag_ref)
+        VALUES (
+            (SELECT user_id FROM operator WHERE operator_id = NEW.tag_operator_id),
+            NEW.tag_ref
+        );
+    END IF;
+END$$
+
+DELIMITER ;
+
+
+DELIMITER $$
+
+CREATE TRIGGER insert_toll_creates_user_operator_and_relationship
+AFTER INSERT ON toll
+FOR EACH ROW
+BEGIN
+    DECLARE new_user_id INT;
+
+    -- Check if the user exists in the 'users' table
+    SELECT user_id INTO new_user_id
+    FROM users
+    WHERE username = NEW.operator_name;
+
+    -- If user doesn't exist, insert a new user with a unique 'user_id'
+    IF new_user_id IS NULL THEN
+        -- Find the next available user_id manually
+        SELECT IFNULL(MAX(user_id), 0) + 1 INTO new_user_id FROM users;
+
+        -- Insert the new user
+        INSERT INTO users (user_id, username, pass)
+        VALUES (new_user_id, NEW.operator_name, 'default_password');  -- Use a placeholder password
+    END IF;
+
+    -- Insert into 'operator' table if the operator does not already exist
+    IF NOT EXISTS (
+        SELECT 1 FROM operator WHERE operator_id = NEW.toll_operator_id
+    ) THEN
+        INSERT INTO operator (user_id, operator_id, username, pass, operator_name, operator_email)
+        VALUES (
+            new_user_id,
+            NEW.toll_operator_id,
+            NEW.operator_name,
+            'default_password',  -- Placeholder password
+            NEW.operator_name,
+            CONCAT(NEW.operator_name, '@defaultemail.com') -- Placeholder email
+        );
+    END IF;
+
+    -- Insert into 'toll_belongsto_operator' table to establish the relationship
+    IF NOT EXISTS (
+        SELECT 1 FROM toll_belongsto_operator 
+        WHERE toll_id = NEW.toll_id
+          AND user_id = new_user_id
+    ) THEN
+        INSERT INTO toll_belongsto_operator (toll_id, user_id)
+        VALUES (
+            NEW.toll_id,
+            new_user_id
+        );
+    END IF;
+END$$
+
+DELIMITER ;
