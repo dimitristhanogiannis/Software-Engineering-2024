@@ -3,7 +3,7 @@ import pymysql
 
 # Database connection details
 db_user = 'root'
-db_password = 'dimitris1234'
+db_password = ''
 db_host = 'localhost'
 db_name = 'soft_eng_tolls'
 
@@ -17,9 +17,35 @@ connection = pymysql.connect(
 
 cursor = connection.cursor()
 
+def insert_tag(cursor, tag_ref, tag_operator_id):
+    """Insert a tag if it doesn't exist"""
+    try:
+        cursor.execute("""
+            INSERT IGNORE INTO tag (tag_ref, balance, tag_operator_id)
+            VALUES (%s, %s, %s)
+        """, (tag_ref, 0.00, tag_operator_id))
+    except pymysql.err.IntegrityError as e:
+        print(f"Error inserting tag {tag_ref}: {e}")
+
 try:
+    # === First Pass: Create Tags ===
+    print("Creating tags...")
+    pass_csv_file = "./passes-sample.csv"
+    with open(pass_csv_file, 'r', encoding='utf-8') as pass_file:
+        csv_data = csv.reader(pass_file)
+        next(csv_data)  # Skip the header row
+        
+        # Collect unique tags
+        for row in csv_data:
+            tag_ref = row[2]
+            tag_operator_id = row[3]
+            insert_tag(cursor, tag_ref, tag_operator_id)
+    
+    connection.commit()
+    
     # === Load Toll Data ===
-    toll_csv_file = "./tollstations2024.csv"  # Replace with the actual path to your Toll CSV file
+    print("Importing toll data...")
+    toll_csv_file = "./tollstations2024.csv"
     with open(toll_csv_file, 'r', encoding='utf-8') as toll_file:
         csv_data = csv.reader(toll_file)
         next(csv_data)  # Skip the header row
@@ -38,8 +64,10 @@ try:
             except pymysql.err.IntegrityError as e:
                 print(f"Skipped duplicate entry in Toll table: {row[3]} - {e}")
 
+    connection.commit()
+
     # === Load Pass Data ===
-    pass_csv_file = "./passes-sample.csv"  # Replace with the actual path to your Pass CSV file
+    print("Importing pass data...")
     with open(pass_csv_file, 'r', encoding='utf-8') as pass_file:
         csv_data = csv.reader(pass_file)
         next(csv_data)  # Skip the header row
@@ -52,13 +80,17 @@ try:
                     ) VALUES (%s, %s, %s, %s, %s)
                 """, (row[0], row[1], row[2], row[3], row[4]))
             except pymysql.err.IntegrityError as e:
-                print(f"Skipped duplicate entry in Pass table: {row[1]} - {e}")
+                print(f"Error inserting pass: {e}")
 
     # Commit the changes
     connection.commit()
+    print("Data imported successfully!")
+
+except Exception as e:
+    print(f"An error occurred: {e}")
+    connection.rollback()
+
 finally:
     # Close the cursor and connection at the end
     cursor.close()
     connection.close()
-
-print("Data imported successfully!")

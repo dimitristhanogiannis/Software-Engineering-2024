@@ -1,6 +1,7 @@
 DROP SCHEMA IF EXISTS soft_eng_tolls;
 CREATE SCHEMA soft_eng_tolls;
 USE soft_eng_tolls;
+
 -- Users Table
 CREATE TABLE soft_eng_tolls.`users` (
   user_id INT NOT NULL,
@@ -13,24 +14,18 @@ CREATE TABLE soft_eng_tolls.`users` (
 -- Admin Table
 CREATE TABLE soft_eng_tolls.`admin` (
   user_id INT NOT NULL,
-  username VARCHAR(255) NOT NULL,    
-  pass VARCHAR(255) NOT NULL,
   PRIMARY KEY (user_id),
-  FOREIGN KEY (user_id) REFERENCES users (user_id),
-  CONSTRAINT admin_username_uniq UNIQUE (username)
+  FOREIGN KEY (user_id) REFERENCES users (user_id)
 );
 
 -- Operator Table
 CREATE TABLE soft_eng_tolls.`operator` (
   user_id INT NOT NULL,
   operator_id VARCHAR(4) NOT NULL,
-  username VARCHAR(255) NOT NULL,    
-  pass VARCHAR(255) NOT NULL,
   operator_name VARCHAR(255) NULL,
   operator_email VARCHAR(100) NOT NULL,
   PRIMARY KEY (user_id),
   FOREIGN KEY (user_id) REFERENCES users (user_id),
-  CONSTRAINT operator_username_uniq UNIQUE (username),
   CONSTRAINT operator_name_uniq UNIQUE (operator_name)
 );
 
@@ -166,12 +161,10 @@ BEGIN
     IF NOT EXISTS (
         SELECT 1 FROM operator WHERE operator_id = NEW.toll_operator_id
     ) THEN
-        INSERT INTO operator (user_id, operator_id, username, pass, operator_name, operator_email)
+        INSERT INTO operator (user_id, operator_id, operator_name, operator_email)
         VALUES (
             new_user_id,
             NEW.toll_operator_id,
-            NEW.operator_name,
-            'default_password',  -- Placeholder password
             NEW.operator_name,
             CONCAT(NEW.operator_name, '@defaultemail.com') -- Placeholder email
         );
