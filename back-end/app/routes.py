@@ -40,16 +40,25 @@ class GetUserEmail(Resource):
             return {"message": "An error occurred", "error": str(e)}, 500
 
 # Endpoint για Login
+from flask import request
+import traceback
+
 class Login(Resource):
     def post(self):
         try:
-            if not request.is_json:
-                return {'message': 'Request must be JSON'}, 400
-            
-            posted_data = request.get_json(force=True, silent=True)
-            if not posted_data or 'username' not in posted_data or 'password' not in posted_data:
+            # Check Content-Type header
+            if request.content_type != 'application/x-www-form-urlencoded':
+                return {'message': 'Content-Type must be application/x-www-form-urlencoded'}, 400
+
+            # Extract parameters from form data
+            username = request.form.get('username')
+            password = request.form.get('password')
+
+            if not username or not password:
                 return {'message': 'Username and password are required'}, 400
-            
+
+            # Pass the data to the login service
+            posted_data = {'username': username, 'password': password}
             return login_service(posted_data)
         except Exception as e:
             traceback.print_exc()
