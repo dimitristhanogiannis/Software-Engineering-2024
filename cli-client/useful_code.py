@@ -179,6 +179,57 @@ def resetstations():
     else:
         click.echo(f"Reset failed: {response.status_code}, {response.text}")
 
+@click.command()
+@click.option("--username", required=True, help="Όνομα χρήστη")
+@click.option("--passw", required=True, help="Νέος κωδικός πρόσβασης")
+def usermod(username, passw):
+    """Δημιουργία νέου χρήστη ή αλλαγή του κωδικού πρόσβασης."""
+    url = f"{BASE_URL}/admin/usermod"
+    data = {"username": username, "password": passw}
+    headers = {"X-OBSERVATORY-AUTH": TOKEN}
+    response = requests.post(url, json=data, headers=headers)
+
+    if response.status_code == 200:
+        click.echo("success")
+    else:
+        click.echo(f"error: {response.status_code}, {response.text}")
+
+
+@click.command()
+def users():
+    """Εμφάνιση λίστας χρηστών."""
+    url = f"{BASE_URL}/admin/users"
+    headers = {"X-OBSERVATORY-AUTH": TOKEN}
+    response = requests.get(url, headers=headers)
+
+    if response.status_code == 200:
+        users_list = response.json()
+        for user in users_list:
+            click.echo(user['username'])  # Εμφανίζει κάθε όνομα χρήστη
+    else:
+        click.echo(f"Error fetching users: {response.status_code}, {response.text}")
+
+
+@click.command()
+@click.option("--source", required=True, type=click.Path(exists=True), help="Διαδρομή προς το αρχείο CSV")
+def addpasses(source):
+    """Προσθήκη νέων διελεύσεων από αρχείο CSV."""
+    endpoint = "admin/addpasses"
+    headers = {"X-OBSERVATORY-AUTH": TOKEN}
+    with open(source, "rb") as csv_file:
+        files = {"file": ("passes.csv", csv_file, "text/csv")}
+        response = requests.post(f"{BASE_URL}/{endpoint}", headers=headers, files=files)
+
+    if response.status_code == 200:
+        click.echo("Passes uploaded successfully.")
+    else:
+        click.echo(f"Upload failed: {response.status_code}, {response.text}")
+
+
+cli.add_command(usermod)
+cli.add_command(users)
+cli.add_command(addpasses)
+
 
 # Add resetstations to the CLI group
 cli.add_command(resetstations)
