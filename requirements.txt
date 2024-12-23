@@ -3,6 +3,7 @@ Flask
 Flask-RESTful
 Flask-SQLAlchemy
 mysql-connector-python
+pymysql
 
 # Requirements for Frontend 
 
