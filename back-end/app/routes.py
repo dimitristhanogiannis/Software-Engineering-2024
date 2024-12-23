@@ -3,12 +3,13 @@
 from flask import jsonify, request, Response
 from flask_restful import Resource
 from app import api
-from app.services import login_service, logout_service, healthcheck#, reset_stations, reset_passes, add_passes, toll_station_passes, pass_analysis, passes_cost, charges_by
+from app import db
+from app.models import Admin, User 
+from app.services import login_service, logout_service, healthcheck_service, authenticate #, reset_stations, reset_passes, add_passes, toll_station_passes, pass_analysis, passes_cost, charges_by
 import traceback
 import csv
 import io
 from flask import request
-import pymysql
 
 
 # Συνάρτηση για τη μετατροπή σε CSV
@@ -78,53 +79,36 @@ class Logout(Resource):
             }, 500
 
 
+
 class Healthcheck(Resource):
     def get(self):
         try:
-            username = request.headers.get("Username")
-            password = request.headers.get("Password")
-            
-            if not username or not password:
-                return {
-                    "status": "failed",
-                    "dbconnection": "mysql://root@localhost/soft_eng_tolls"
-                }, 401
+            # Authenticate first
+            auth_response = authenticate()
 
-            connection = pymysql.connect(
-                host="localhost",
-                user="root",
-                password="",
-                database="soft_eng_tolls",
-            )
-            try:
-                with connection.cursor() as cursor:
-                    cursor.execute(
-                        """
-                        SELECT 1 
-                        FROM admin
-                        JOIN users ON admin.user_id = users.user_id
-                        WHERE username = %s AND pass = %s
-                        """,
-                        (username, password),
-                    )
-                    result = cursor.fetchone()
-                
-                if not result:
-                    return {
-                        "status": "failed",
-                        "dbconnection": "mysql://root@localhost/soft_eng_tolls"
-                    }, 401
+            # Check if authenticate() returns an error response
+            if isinstance(auth_response, tuple):
+                return auth_response  # authenticate() already returns a proper response
 
-                status = healthcheck()
-                return status, 200 if status['status'] == 'OK' else 401
-            finally:
-                connection.close()
+            # Check if the authenticated user is an admin
+            user_id = auth_response.get("user_id")
+            user = User.query.get(user_id)
+            if not user or not user.admin:  # Assuming you have a relationship to an Admin model
+                return {"message": "Unauthorized"}, 401
+
+            # Now proceed with healthcheck 
+            status = healthcheck_service()
+
+            # Return the response with appropriate status code
+            if status.get("status") == "OK":
+                return status, 200
+            else:
+                return status, 500
+
         except Exception as e:
-            traceback.print_exc()
-            return {
-                "status": "failed",
-                "dbconnection": "mysql://root@localhost/soft_eng_tolls"
-            }, 500
+            return {"message": f"Unexpected error: {str(e)}"}, 500
+
+
 
         
 # Endpoint για επαναφορά των σταθμών διοδίων

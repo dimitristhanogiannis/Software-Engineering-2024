@@ -1,10 +1,11 @@
 #Εδω θα υλοποιήσουμε όλες τις συναρτήσεις που χρειάζονται τα endpoints για να λειτουργήσουν
 from flask import jsonify, request
 from app import db
-from app.models import User
+from app.models import User, Toll, Tag, Pass
 import traceback
 import jwt
 import datetime
+from sqlalchemy.exc import SQLAlchemyError
 
 # Secret key for encoding/decoding JWT tokens
 SECRET_KEY = "your_secret_key_here"
@@ -36,6 +37,38 @@ def decode_token(token):
     except jwt.InvalidTokenError:
         return {"message": "Invalid token"}, 401
     
+
+
+def authenticate():
+    """
+    Authenticates requests using JWT tokens from the X-OBSERVATORY-AUTH header.
+    Returns the authenticated user's ID on success, or an error response tuple on failure.
+    """
+    try:
+        # Get token from the custom header
+        token = request.headers.get("X-OBSERVATORY-AUTH")
+        
+        # Check if token exists
+        if not token:
+            return {"message": "X-OBSERVATORY-AUTH header is missing"}, 401
+        
+        # Verify and decode the token
+        user_id = decode_token(token)
+        
+        # If decode_token returned an error response
+        if isinstance(user_id, tuple):
+            return user_id
+        
+        # Success case - return user info
+        return {
+            "user_id": user_id,
+            "status": "authenticated"
+        }
+
+    except Exception as e:
+        return {"message": f"Authentication error: {str(e)}"}, 500
+
+
 
 
 def login_service(posted_data):
@@ -102,58 +135,33 @@ def logout_service(auth_header):
         }, 500
 
 
-def healthcheck(connection_details=None):
-    # Default connection details if none are provided
-    connection_details = connection_details or {
-        "host": "localhost",
-        "user": "root",
-        "password": "",
-        "database": "soft_eng_tolls"
-    }
-    
-    # Construct a readable connection string for debugging
-    connection_string = f"mysql://{connection_details['user']}@{connection_details['host']}/{connection_details['database']}"
-
+def healthcheck_service():
+    """
+    This function performs the actual healthcheck logic, querying the database 
+    to count the number of toll stations, tags, and passes.
+    """
     try:
-        # Establish a connection to the database
-        connection = pymysql.connect(
-            host=connection_details["host"],
-            user=connection_details["user"],
-            password=connection_details["password"],
-            database=connection_details["database"],
-        )
+        n_stations = db.session.query(Toll).count()
+        n_tags = db.session.query(Tag).count()
+        n_passes = db.session.query(Pass).count()
 
-        try:
-            with connection.cursor() as cursor:
-                # Query to count the number of toll stations
-                cursor.execute("SELECT COUNT(*) FROM toll;")
-                n_stations = cursor.fetchone()[0]
+        return {
+            "status": "OK",
+            "dbconnection": "mysql://root@localhost/soft_eng_tolls",
+            "n_stations": n_stations,
+            "n_tags": n_tags,
+            "n_passes": n_passes
+        }
 
-                # Query to count the number of tags
-                cursor.execute("SELECT COUNT(*) FROM tag;")
-                n_tags = cursor.fetchone()[0]
-
-                # Query to count the number of passes
-                cursor.execute("SELECT COUNT(*) FROM pass;")
-                n_passes = cursor.fetchone()[0]
-
-            # If all queries succeed, return the success response
-            return {
-                "status": "OK",
-                "dbconnection": connection_string,
-                "n_stations": n_stations,
-                "n_tags": n_tags,
-                "n_passes": n_passes,
-            }
-        finally:
-            connection.close()
-
-    except Exception as e:
-        # Log traceback for debugging
-        traceback.print_exc()
-
-        # Return failure response with just status and dbconnection
+    except SQLAlchemyError as e:
         return {
             "status": "failed",
-            "dbconnection": connection_string
+            "dbconnection": "mysql://root@localhost/soft_eng_tolls",
+            "error": f"Database error: {str(e)}"
+        }
+    except Exception as e:
+        return {
+            "status": "failed",
+            "dbconnection": "mysql://root@localhost/soft_eng_tolls",
+            "error": f"Unexpected error: {str(e)}"
         }
