@@ -1,11 +1,14 @@
-# Εδώ θα μετατρέπουμε τα tables της βάσης σε Python objects
-
+# Import the SQLAlchemy instance
 from app import db
+from werkzeug.security import generate_password_hash, check_password_hash
 
+
+# Users Table
 class User(db.Model):
     __tablename__ = 'users'
-    id = db.Column(db.Integer, primary_key=True)
-    username = db.Column(db.String(255), nullable=False, unique=True)
+    
+    user_id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(255), unique=True, nullable=False)
     password = db.Column(db.String(255), nullable=False)
 
     admin = db.relationship("Admin", back_populates="user", uselist=False)
@@ -14,20 +17,27 @@ class User(db.Model):
     def __repr__(self):
         return f'<User {self.username}>'
 
+    def set_password(self, password):
+        self.password = generate_password_hash(password)
 
+    def check_password(self, password):
+        return check_password_hash(self.password, password)
+    
+
+# Admin Table
 class Admin(db.Model):
     __tablename__ = 'admin'
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.user_id'), primary_key=True)
 
     user = db.relationship("User", back_populates="admin")
 
     def __repr__(self):
         return f'<Admin {self.user_id}>'
 
-
+# Operator Table
 class Operator(db.Model):
     __tablename__ = 'operator'
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.user_id'), primary_key=True)
     operator_id = db.Column(db.String(4), unique=True, nullable=False)
     operator_name = db.Column(db.String(255), unique=True, nullable=True)
     operator_email = db.Column(db.String(100), nullable=False)
@@ -39,7 +49,7 @@ class Operator(db.Model):
     def __repr__(self):
         return f'<Operator {self.operator_name}>'
 
-
+# Toll Table
 class Toll(db.Model):
     __tablename__ = 'toll'
     toll_id = db.Column(db.String(10), primary_key=True)
@@ -63,7 +73,7 @@ class Toll(db.Model):
     def __repr__(self):
         return f'<Toll {self.toll_name}>'
 
-
+# Tag Table
 class Tag(db.Model):
     __tablename__ = 'tag'
     tag_ref = db.Column(db.String(10), primary_key=True)
@@ -76,7 +86,7 @@ class Tag(db.Model):
     def __repr__(self):
         return f'<Tag {self.tag_ref}>'
 
-
+# Pass Table
 class Pass(db.Model):
     __tablename__ = 'pass'
     pass_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
@@ -92,7 +102,7 @@ class Pass(db.Model):
     def __repr__(self):
         return f'<Pass {self.pass_id}>'
 
-
+# Operator Delinquency Table
 class OperatorDelinquency(db.Model):
     __tablename__ = 'operator_deliquency'
     debtor_user_id = db.Column(db.Integer, db.ForeignKey('operator.user_id'), primary_key=True)
@@ -103,7 +113,7 @@ class OperatorDelinquency(db.Model):
     def __repr__(self):
         return f'<OperatorDelinquency {self.debtor_user_id} -> {self.creditor_user_id}>'
 
-
+# Tag-Operator Relationship Table
 class TagHasOperator(db.Model):
     __tablename__ = 'tag_has_operator'
     user_id = db.Column(db.Integer, db.ForeignKey('operator.user_id'), primary_key=True)
@@ -115,7 +125,7 @@ class TagHasOperator(db.Model):
     def __repr__(self):
         return f'<TagHasOperator {self.user_id} -> {self.tag_ref}>'
 
-
+# Toll-Operator Relationship Table
 class TollBelongsToOperator(db.Model):
     __tablename__ = 'toll_belongsto_operator'
     toll_id = db.Column(db.String(10), db.ForeignKey('toll.toll_id'), primary_key=True)

@@ -1,35 +1,42 @@
 #Εδω θα υλοποιήσουμε όλες τις συναρτήσεις που χρειάζονται τα endpoints για να λειτουργήσουν
+from flask import jsonify, request
 from app import db
 from app.models import User
 import traceback
-import mysql.connector
-import pymysql
+import jwt
+import datetime
 
-# Ορισμός των service functions
+# Secret key for encoding/decoding JWT tokens
+SECRET_KEY = "your_secret_key_here"
 
-def adding(x, y):
-    r = x+y
-    return r
-
-def get_user_info(username):
+def generate_token(user_id):
+    """
+    Generates a JWT token for the given user_id.
+    """
     try:
-        # Verify the input
-        if not username:
-            raise ValueError("Username cannot be empty or None")
-        
-        # Directly query and return the first user matching the username
-        user = User.query.filter_by(username=username).first()
-        
-        # If no user found, return None (which will be handled in the route)
-        return user
+        payload = {
+            "user_id": user_id,
+            "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=24)  # Token expires in 24 hours
+        }
+        token = jwt.encode(payload, SECRET_KEY, algorithm="HS256")
+        return token
     except Exception as e:
-        # Log the full error for debugging
-        print(f"Error in get_user_info: {str(e)}")
-        print("Full traceback:")
         traceback.print_exc()
-        
-        # Re-raise the exception to be caught by the caller
         raise
+
+def decode_token(token):
+    """
+    Decodes the JWT token and returns the user_id.
+    """
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
+        return payload["user_id"]
+    except jwt.ExpiredSignatureError:
+        return {"message": "Token has expired"}, 401
+    except jwt.InvalidTokenError:
+        return {"message": "Invalid token"}, 401
+    
+
 
 def login_service(posted_data):
     try:
@@ -41,96 +48,59 @@ def login_service(posted_data):
         if not username or not password:
             return {'message': 'Username and password are required'}, 400
 
-        # Database connection
-        connection = mysql.connector.connect(
-            host='localhost',  # Replace with your database host
-            user='root',       # Replace with your database user
-            password='',  # Replace with your database password
-            database='soft_eng_tolls'
-        )
-        cursor = connection.cursor(dictionary=True)
+        # Query user using SQLAlchemy model
+        print(str(User.query.filter_by(username=username).statement))
+        user = User.query.filter_by(username=username).first()
 
-        # Query to check credentials
-        query = """
-            SELECT u.user_id, u.username, u.pass 
-            FROM users u
-            WHERE u.username = %s
-        """
-        cursor.execute(query, (username,))
-        user = cursor.fetchone()
-
-        # Close the cursor and connection
-        cursor.close()
-        connection.close()
-
-        if user and user['pass'] == password:
-            # Generate a token or retrieve one from a secure storage
-            token = f"USER-{user['user_id']}"  # Example token generation
+        if user and user.password == password:
+            # Generate JWT token
+            token = generate_token(user.user_id)
             return {"token": token}, 200
         else:
             return {'message': 'Invalid credentials'}, 401
 
-    except mysql.connector.Error as db_err:
-        traceback.print_exc()
-        return {
-            'message': 'Database error occurred',
-            'error': str(db_err)
-        }, 500
     except Exception as e:
         traceback.print_exc()
         return {
-            'message': 'An error occurred',
-            'error': str(e),
-            'detailed_error': traceback.format_exc()
+            'message': 'An internal server error occurred',
+            'error': str(e)
         }, 500
 
-def logout_service(token):
+
+def logout_service(auth_header):
     try:
-        if not token:  # Check if token is missing
-            return {"message": "Missing token"}, 401
+        if not auth_header:
+            return {"message": "Missing authentication header"}, 401
 
-        # Connect to the database
-        connection = mysql.connector.connect(
-            host='localhost',  # Replace with your database host
-            user='root',       # Replace with your database user
-            password='',  # Replace with your database password
-            database='soft_eng_tolls'
-        )
-        cursor = connection.cursor(dictionary=True)
+        # Extract token from header
+        token = auth_header.replace("Bearer ", "")
+        decoded_data = decode_token(token)
 
-        # Query to check if the token exists in the database (mock implementation, replace as needed)
-        query = """
-            SELECT user_id FROM users
-            WHERE CONCAT('USER-', user_id) = %s
-        """
-        cursor.execute(query, (token,))
-        user = cursor.fetchone()
+        if isinstance(decoded_data, tuple):  # If decoding failed, it will return a tuple with an error message and code
+            return decoded_data
 
+        user_id = decoded_data  # If decoding is successful, decoded_data is the user_id
+
+        # Query user to validate token matches an existing user
+        user = User.query.get(user_id)
         if user:
-            # Simulate token invalidation (optional: add session management table or logic)
-            # Example: Removing token from active sessions or marking as invalid
-            # For this implementation, we simply return success
-            cursor.close()
-            connection.close()
-            return {}, 200
+            # (Optional) Invalidate the token here if needed
+
+            # Successfully authenticated, no need to return anything
+            return 
         else:
-            cursor.close()
-            connection.close()
             return {"message": "Invalid token"}, 401
 
-    except mysql.connector.Error as db_err:
-        traceback.print_exc()
-        return {
-            'message': 'Database error occurred',
-            'error': str(db_err)
-        }, 500
     except Exception as e:
+        # Log the error
         traceback.print_exc()
+
+        # Return 500 error
         return {
-            "message": "An error occurred",
-            "error": str(e),
-            "detailed_error": traceback.format_exc(),
+            "message": "An internal server error occurred",
+            "error": str(e)
         }, 500
+
 
 def healthcheck(connection_details=None):
     # Default connection details if none are provided

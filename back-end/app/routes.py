@@ -3,12 +3,13 @@
 from flask import jsonify, request, Response
 from flask_restful import Resource
 from app import api
-from app.services import adding, get_user_info, login_service, logout_service, healthcheck#, reset_stations, reset_passes, add_passes, toll_station_passes, pass_analysis, passes_cost, charges_by
+from app.services import login_service, logout_service, healthcheck#, reset_stations, reset_passes, add_passes, toll_station_passes, pass_analysis, passes_cost, charges_by
 import traceback
 import csv
 import io
 from flask import request
 import pymysql
+
 
 # Συνάρτηση για τη μετατροπή σε CSV
 def convert_to_csv(data):
@@ -23,27 +24,7 @@ def convert_to_csv(data):
 
 # Base URL: https://localhost:9115/api
 
-class Add(Resource):
-    def post(self):
-        postedData = request.get_json()
-        x = postedData["x"]
-        y = postedData["y"]
-        r = adding(x, y)
-        return {"Sum": r, "Status Code": 200}, 200
 
-class GetUserEmail(Resource):
-    def post(self):
-        try:
-            posted_data = request.get_json()
-            username = posted_data.get("username")
-            user = get_user_info(username)
-            return {"email": user.email}, 200
-        except Exception as e:
-            return {"message": "An error occurred", "error": str(e)}, 500
-
-# Endpoint για Login
-from flask import request
-import traceback
 
 class Login(Resource):
     def post(self):
@@ -74,8 +55,20 @@ class Login(Resource):
 class Logout(Resource):
     def post(self):
         try:
-            token = request.headers.get('X-OBSERVATORY-AUTH')  # Ανάκτηση του token
-            return logout_service(token)  # Περνάμε το token, όχι headers
+            token = request.headers.get('X-OBSERVATORY-AUTH')
+            if not token:
+                return {"message": "Missing token"}, 401
+            
+            # Call logout_service and check its response
+            logout_response = logout_service(token)
+            
+            # If logout_service returns an error response, return that
+            if isinstance(logout_response, tuple):
+                return logout_response
+            
+            # Otherwise, return 200 OK with empty response body
+            return {}, 200  
+        
         except Exception as e:
             traceback.print_exc()
             return {
@@ -84,10 +77,10 @@ class Logout(Resource):
                 'detailed_error': traceback.format_exc()
             }, 500
 
+
 class Healthcheck(Resource):
     def get(self):
         try:
-            # Extract user credentials or token
             username = request.headers.get("Username")
             password = request.headers.get("Password")
             
@@ -97,14 +90,12 @@ class Healthcheck(Resource):
                     "dbconnection": "mysql://root@localhost/soft_eng_tolls"
                 }, 401
 
-            # Check if the user is an admin
             connection = pymysql.connect(
                 host="localhost",
                 user="root",
                 password="",
                 database="soft_eng_tolls",
             )
-            
             try:
                 with connection.cursor() as cursor:
                     cursor.execute(
@@ -123,23 +114,18 @@ class Healthcheck(Resource):
                         "status": "failed",
                         "dbconnection": "mysql://root@localhost/soft_eng_tolls"
                     }, 401
-                
-                # Call healthcheck function
+
                 status = healthcheck()
-                if status['status'] == 'OK':
-                    return status, 200
-                else:
-                    return status, 401
-            
+                return status, 200 if status['status'] == 'OK' else 401
             finally:
                 connection.close()
-
         except Exception as e:
             traceback.print_exc()
             return {
                 "status": "failed",
                 "dbconnection": "mysql://root@localhost/soft_eng_tolls"
-            }, 401
+            }, 500
+
         
 # Endpoint για επαναφορά των σταθμών διοδίων
 class ResetStations(Resource):
@@ -276,8 +262,7 @@ class ChargesBy(Resource):
             }, 500
 
 # Προσθήκη των νέων endpoints στην εφαρμογή Flask
-api.add_resource(Add, "/api/add")
-api.add_resource(GetUserEmail, "/api/get_email")
+
 api.add_resource(Login, "/api/login")
 api.add_resource(Logout, "/api/logout")
 api.add_resource(Healthcheck, "/api/admin/healthcheck")
@@ -288,3 +273,5 @@ api.add_resource(TollStationPasses, "/api/tollStationPasses/<string:tollStationI
 api.add_resource(PassAnalysis, "/api/passAnalysis/<string:stationOpID>/<string:tagOpID>/<string:date_from>/<string:date_to>")
 api.add_resource(PassesCost, "/api/passesCost/<string:tollOpID>/<string:tagOpID>/<string:date_from>/<string:date_to>")
 api.add_resource(ChargesBy, "/api/chargesBy/<string:tollOpID>/<string:date_from>/<string:date_to>")
+
+

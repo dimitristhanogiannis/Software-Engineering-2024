@@ -6,7 +6,7 @@ USE soft_eng_tolls;
 CREATE TABLE soft_eng_tolls.`users` (
   user_id INT NOT NULL,
   username VARCHAR(255) NOT NULL,    
-  pass VARCHAR(255) NOT NULL,
+  password VARCHAR(255) NOT NULL,
   PRIMARY KEY (user_id),
   CONSTRAINT user_username_uniq UNIQUE (username)
 );
@@ -185,3 +185,11 @@ BEGIN
 END$$
 
 DELIMITER ;
+
+
+-- Εισαγωγη ενός admin χρήστη
+INSERT INTO soft_eng_tolls.users (user_id, username, pass)
+VALUES (9, 'adminuser', 'adminpassword');
+
+INSERT INTO soft_eng_tolls.admin (user_id)
+VALUES (9);

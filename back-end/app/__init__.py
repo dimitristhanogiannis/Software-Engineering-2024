@@ -8,7 +8,6 @@ app.config.from_object(Config)
 api = Api(app)
 db = SQLAlchemy(app)
 
-
 # Enable SQL query logging
 app.config['SQLALCHEMY_ECHO'] = True
 
