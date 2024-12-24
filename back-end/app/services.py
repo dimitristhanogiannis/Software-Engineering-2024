@@ -12,6 +12,21 @@ import csv
 # Secret key for encoding/decoding JWT tokens
 SECRET_KEY = "your_secret_key_here"
 
+# Token blacklist for invalidation
+token_blacklist = set()
+
+def invalidate_token(token):
+    """
+    Add the given token to the blacklist.
+    """
+    token_blacklist.add(token)
+
+def is_token_invalidated(token):
+    """
+    Check if the token is in the blacklist.
+    """
+    return token in token_blacklist
+
 def generate_token(user_id):
     """
     Generates a JWT token for the given user_id.
@@ -53,6 +68,10 @@ def authenticate():
         # Check if token exists
         if not token:
             return {"message": "X-OBSERVATORY-AUTH header is missing"}, 401
+        
+        # Check if the token is blacklisted
+        if is_token_invalidated(token):
+            return {"message": "Token has been invalidated"}, 401
         
         # Verify and decode the token
         user_id = decode_token(token)
@@ -119,7 +138,8 @@ def logout_service(auth_header):
         # Query user to validate token matches an existing user
         user = User.query.get(user_id)
         if user:
-            # (Optional) Invalidate the token here if needed
+            # Invalidate the token
+            invalidate_token(token)
 
             # Successfully authenticated, no need to return anything
             return 

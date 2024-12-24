@@ -3,7 +3,7 @@ import pymysql
 
 # Database connection details
 db_user = 'root'
-db_password = 'dimitris1234'
+db_password = ''
 db_host = 'localhost'
 db_name = 'soft_eng_tolls'
 
