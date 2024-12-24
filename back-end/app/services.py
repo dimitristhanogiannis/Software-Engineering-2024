@@ -6,6 +6,8 @@ import traceback
 import jwt
 import datetime
 from sqlalchemy.exc import SQLAlchemyError
+import sqlalchemy
+import csv
 
 # Secret key for encoding/decoding JWT tokens
 SECRET_KEY = "your_secret_key_here"
@@ -165,3 +167,97 @@ def healthcheck_service():
             "dbconnection": "mysql://root@localhost/soft_eng_tolls",
             "error": f"Unexpected error: {str(e)}"
         }
+    
+
+
+def reset_stations():
+    """
+    Resets toll stations in the database from the tollstations2024.csv file.
+    Handles duplicate entries by updating existing ones.
+    """
+    try:
+        # Import new toll stations from CSV
+        with open("./app/tollstations2024.csv", 'r', encoding='utf-8') as file:  # Adjust the file path if needed
+            reader = csv.reader(file)
+            next(reader)  # Skip the header row
+
+            for row in reader:
+                try:
+                    toll = Toll(
+                        toll_operator_id=row[0],
+                        operator_name=row[1],
+                        toll_id=row[2],
+                        toll_name=row[3],
+                        PM=row[4],
+                        locality=row[5],
+                        road=row[6],
+                        lat=float(row[7]),
+                        longitude=float(row[8]),
+                        toll_email=row[9],
+                        Price1=float(row[10]),
+                        Price2=float(row[11]),
+                        Price3=float(row[12]),
+                        Price4=float(row[13])
+                    )
+                    db.session.add(toll)
+                    db.session.commit()
+                except sqlalchemy.exc.IntegrityError as e:
+                    db.session.rollback()
+                    if "Duplicate entry" in str(e):
+                        toll_name = row[3]
+                        existing_toll = Toll.query.filter_by(toll_name=toll_name).first()
+                        if existing_toll:
+                            # Update existing_toll attributes with data from row
+                            existing_toll.toll_operator_id = row[0]
+                            # ... update other attributes as needed ...
+                            db.session.commit()
+                            print(f"Updated existing toll station: {toll_name}")
+                    else:
+                        print(f"Error inserting toll station: {row} - {e}")
+
+        return {"status": "OK"}
+
+    except Exception as e:
+        db.session.rollback()
+        return {"status": "failed", "error": str(e)}
+    
+
+    
+def reset_passes():
+    """
+    Resets passes and related data in the database from passes-sample.csv.
+    """
+    try:
+        # Delete all passes
+        db.session.query(Pass).delete()
+
+        # Reset dependent tables
+        db.session.query(Tag).delete()
+        db.session.query(OperatorDelinquency).delete()
+
+        # (Optional) Reset admin user password if needed
+        admin_user = User.query.filter_by(username='adminuser').first()  # Make sure the username matches your database
+        if admin_user:
+            admin_user.set_password('freepasses4all')
+
+        # Import passes from CSV
+        with open("./app/passes-sample.csv", 'r', encoding='utf-8') as file:  # Adjust the file path if needed
+            reader = csv.reader(file)
+            next(reader)  # Skip the header
+
+            for row in reader:
+                pass_obj = Pass(
+                    timestmp=row[0],
+                    toll_id=row[1],
+                    tag_ref=row[2],
+                    tag_operator_id=row[3],
+                    charge=row[4]
+                )
+                db.session.add(pass_obj)
+
+        db.session.commit()
+        return {"status": "OK"}
+
+    except Exception as e:
+        db.session.rollback()
+        return {"status": "failed", "error": str(e)}

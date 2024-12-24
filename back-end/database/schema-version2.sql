@@ -60,15 +60,15 @@ CREATE TABLE soft_eng_tolls.`tag` (
 
 -- Pass Table
 CREATE TABLE soft_eng_tolls.`pass` (
-  pass_id INT NOT NULL AUTO_INCREMENT,
-  timestmp TIMESTAMP(6) NULL,
-  toll_id VARCHAR(10) NULL,
-  tag_ref VARCHAR(10) NULL,
-  tag_operator_id VARCHAR(4) NULL,
-  charge DECIMAL(10, 2) NULL,
-  PRIMARY KEY (pass_id),
-  FOREIGN KEY (tag_ref) REFERENCES tag (tag_ref),
-  FOREIGN KEY (toll_id) REFERENCES toll (toll_id)
+    pass_id INT NOT NULL AUTO_INCREMENT,
+    timestmp TIMESTAMP(6) NULL,
+    toll_id VARCHAR(10) NULL,
+    tag_ref VARCHAR(10) NULL,
+    tag_operator_id VARCHAR(4) NULL,
+    charge DECIMAL(10, 2) NULL,
+    PRIMARY KEY (pass_id),
+    FOREIGN KEY (tag_ref) REFERENCES tag (tag_ref),
+    FOREIGN KEY (toll_id) REFERENCES toll (toll_id) ON DELETE CASCADE  -- Modified line
 );
 
 -- Operator Delinquency Table
@@ -90,19 +90,16 @@ CREATE TABLE soft_eng_tolls.`tag_has_operator` (
   FOREIGN KEY (tag_ref) REFERENCES tag (tag_ref)
 );
 
-
 -- Toll-Operator Relationship
 CREATE TABLE soft_eng_tolls.`toll_belongsto_operator` (
   toll_id VARCHAR(10) NOT NULL,
   user_id INT NOT NULL,
   PRIMARY KEY (toll_id, user_id),
-  FOREIGN KEY (toll_id) REFERENCES toll (toll_id),
+  FOREIGN KEY (toll_id) REFERENCES toll (toll_id) ON DELETE CASCADE ,
   FOREIGN KEY (user_id) REFERENCES operator (user_id)
 );
 
-
-
--- Trigger για ενημερωση tables κατα την εισαγωγη των tolls
+-- Trigger for updating tables on pass insertion
 DELIMITER $$
 
 CREATE TRIGGER insert_pass_creates_tag_and_operator
@@ -133,7 +130,7 @@ END$$
 
 DELIMITER ;
 
-
+-- Trigger for updating users and relationships on toll insertion
 DELIMITER $$
 
 CREATE TRIGGER insert_toll_creates_user_operator_and_relationship
@@ -153,7 +150,7 @@ BEGIN
         SELECT IFNULL(MAX(user_id), 0) + 1 INTO new_user_id FROM users;
 
         -- Insert the new user
-        INSERT INTO users (user_id, username, pass)
+        INSERT INTO users (user_id, username, password)
         VALUES (new_user_id, NEW.operator_name, 'default_password');  -- Use a placeholder password
     END IF;
 
@@ -186,10 +183,9 @@ END$$
 
 DELIMITER ;
 
-
--- Εισαγωγη ενός admin χρήστη
-INSERT INTO soft_eng_tolls.users (user_id, username, pass)
-VALUES (9, 'adminuser', 'adminpassword');
+-- Insert an admin user
+INSERT INTO soft_eng_tolls.users (user_id, username, password)
+VALUES (1, 'adminuser', 'adminpassword');
 
 INSERT INTO soft_eng_tolls.admin (user_id)
-VALUES (9);
+VALUES (1);

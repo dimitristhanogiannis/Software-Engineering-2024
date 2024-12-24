@@ -5,7 +5,7 @@ from flask_restful import Resource
 from app import api
 from app import db
 from app.models import Admin, User 
-from app.services import login_service, logout_service, healthcheck_service, authenticate #, reset_stations, reset_passes, add_passes, toll_station_passes, pass_analysis, passes_cost, charges_by
+from app.services import login_service, logout_service, healthcheck_service, authenticate, reset_stations, reset_passes #, add_passes, toll_station_passes, pass_analysis, passes_cost, charges_by
 import traceback
 import csv
 import io
@@ -115,16 +115,27 @@ class Healthcheck(Resource):
 class ResetStations(Resource):
     def post(self):
         try:
+            # Authenticate the request first, only allow admin access
+            auth_response = authenticate()
+            if isinstance(auth_response, tuple):
+                return auth_response
+
+            # Check if the user is admin
+            user_id = auth_response.get("user_id")
+            user = User.query.get(user_id)
+            if not user or not user.admin:
+                return {"message": "Unauthorized"}, 401
+
             status = reset_stations()
 
             if status['status'] == 'OK':
                 return jsonify(status), 200
             else:
-                return jsonify(status), 400
+                return jsonify(status), 500  # Return the status dictionary directly with 500 status code
         except Exception as e:
             traceback.print_exc()
             return {
-                'message': 'An error occurred', 
+                'message': 'An error occurred',
                 'error': str(e),
                 'detailed_error': traceback.format_exc()
             }, 500
@@ -133,16 +144,28 @@ class ResetStations(Resource):
 class ResetPasses(Resource):
     def post(self):
         try:
+            # Authenticate the request first, only allow admin access
+            auth_response = authenticate()
+            if isinstance(auth_response, tuple):
+                return auth_response
+
+            # Check if the user is admin
+            user_id = auth_response.get("user_id")
+            user = User.query.get(user_id)
+            if not user or not user.admin:
+                return {"message": "Unauthorized"}, 401
+
+            # Reset passes and related data
             status = reset_passes()
 
             if status['status'] == 'OK':
                 return jsonify(status), 200
             else:
-                return jsonify(status), 400
+                return jsonify(status), 500  # Return 500 for internal server error
         except Exception as e:
             traceback.print_exc()
             return {
-                'message': 'An error occurred', 
+                'message': 'An error occurred',
                 'error': str(e),
                 'detailed_error': traceback.format_exc()
             }, 500
