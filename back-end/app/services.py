@@ -1,7 +1,7 @@
 #Εδω θα υλοποιήσουμε όλες τις συναρτήσεις που χρειάζονται τα endpoints για να λειτουργήσουν
 from flask import jsonify, request
 from app import db
-from app.models import User, Toll, Tag, Pass
+from app.models import User, Toll, Tag, Pass, Admin
 import traceback
 import jwt
 import datetime
@@ -243,41 +243,37 @@ def reset_stations():
     
 
     
-def reset_passes():
+def reset_passes(session=None):
     """
-    Resets passes and related data in the database from passes-sample.csv.
+    Resets all pass-related data, deletes dependent collections, 
+    and resets the admin account to default credentials.
+
+    Args:
+        session (sqlalchemy.orm.Session): An optional session object to use.
+
+    Returns:
+        dict: A status object indicating success or failure.
     """
     try:
+        session = session or db.session
+
         # Delete all passes
-        db.session.query(Pass).delete()
+        session.query(Pass).delete()
+        
+        # Delete dependent data
+        session.query(Tag).delete()
 
-        # Reset dependent tables
-        db.session.query(Tag).delete()
-        db.session.query(OperatorDelinquency).delete()
-
-        # (Optional) Reset admin user password if needed
-        admin_user = User.query.filter_by(username='adminuser').first()  # Make sure the username matches your database
+        # Reset admin user credentials
+        admin_user = session.query(User).join(Admin).first()
         if admin_user:
-            admin_user.set_password('freepasses4all')
+            admin_user.username = 'admin'
+            admin_user.password = 'freepasses4all'  # Ensure hashed passwords if implemented
 
-        # Import passes from CSV
-        with open("./app/passes-sample.csv", 'r', encoding='utf-8') as file:  # Adjust the file path if needed
-            reader = csv.reader(file)
-            next(reader)  # Skip the header
-
-            for row in reader:
-                pass_obj = Pass(
-                    timestmp=row[0],
-                    toll_id=row[1],
-                    tag_ref=row[2],
-                    tag_operator_id=row[3],
-                    charge=row[4]
-                )
-                db.session.add(pass_obj)
-
-        db.session.commit()
+        session.commit()
         return {"status": "OK"}
-
+    except sqlalchemy.exc.SQLAlchemyError as e:
+        session.rollback()
+        return {"status": "failed", "info": f"Database error: {str(e)}"}
     except Exception as e:
-        db.session.rollback()
-        return {"status": "failed", "error": str(e)}
+        session.rollback()
+        return {"status": "failed", "info": f"Unexpected error: {str(e)}"}

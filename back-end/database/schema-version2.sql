@@ -87,7 +87,7 @@ CREATE TABLE soft_eng_tolls.`tag_has_operator` (
   tag_ref VARCHAR(10) NOT NULL,
   PRIMARY KEY (user_id, tag_ref), 
   FOREIGN KEY (user_id) REFERENCES operator (user_id),
-  FOREIGN KEY (tag_ref) REFERENCES tag (tag_ref)
+  FOREIGN KEY (tag_ref) REFERENCES tag (tag_ref) ON DELETE CASCADE
 );
 
 -- Toll-Operator Relationship

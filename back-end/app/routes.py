@@ -140,35 +140,30 @@ class ResetStations(Resource):
                 'detailed_error': traceback.format_exc()
             }, 500
 
-# Endpoint για επαναφορά διελεύσεων
 class ResetPasses(Resource):
     def post(self):
         try:
-            # Authenticate the request first, only allow admin access
+            # Authenticate and check admin
             auth_response = authenticate()
             if isinstance(auth_response, tuple):
                 return auth_response
-
-            # Check if the user is admin
             user_id = auth_response.get("user_id")
             user = User.query.get(user_id)
             if not user or not user.admin:
-                return {"message": "Unauthorized"}, 401
+                return {"status": "failed", "info": "Unauthorized access"}, 401
 
-            # Reset passes and related data
-            status = reset_passes()
-
-            if status['status'] == 'OK':
-                return jsonify(status), 200
-            else:
-                return jsonify(status), 500  # Return 500 for internal server error
+            # Reset passes
+            try:
+                result = reset_passes()  # Ensure this function handles DB commits/rollbacks
+                db.session.commit()
+                return result, 200
+            except Exception as e:
+                db.session.rollback()  # Rollback transaction on error
+                return {"status": "failed", "info": str(e)}, 500
         except Exception as e:
-            traceback.print_exc()
-            return {
-                'message': 'An error occurred',
-                'error': str(e),
-                'detailed_error': traceback.format_exc()
-            }, 500
+            return {"status": "failed", "info": f"Unexpected error: {str(e)}"}, 500
+        finally:
+            db.session.close()  # Close the session
 
 # Endpoint για προσθήκη διελεύσεων
 class AddPasses(Resource):
