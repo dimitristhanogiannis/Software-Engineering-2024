@@ -188,7 +188,7 @@ DELIMITER ;
 
 
 -- Εισαγωγη ενός admin χρήστη
-INSERT INTO soft_eng_tolls.users (user_id, username, pass)
+INSERT INTO soft_eng_tolls.users (user_id, username, password)
 VALUES (9, 'adminuser', 'adminpassword');
 
 INSERT INTO soft_eng_tolls.admin (user_id)
