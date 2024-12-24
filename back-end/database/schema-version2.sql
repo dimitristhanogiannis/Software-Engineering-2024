@@ -183,9 +183,16 @@ END$$
 
 DELIMITER ;
 
+<<<<<<< HEAD
 -- Insert an admin user
 INSERT INTO soft_eng_tolls.users (user_id, username, password)
 VALUES (1, 'adminuser', 'adminpassword');
+=======
+
+-- Εισαγωγη ενός admin χρήστη
+INSERT INTO soft_eng_tolls.users (user_id, username, password)
+VALUES (9, 'adminuser', 'adminpassword');
+>>>>>>> 3a46a2475e25c7a7cf04d6a537d504047698195c
 
 INSERT INTO soft_eng_tolls.admin (user_id)
 VALUES (1);
