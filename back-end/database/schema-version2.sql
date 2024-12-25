@@ -183,6 +183,51 @@ END$$
 
 DELIMITER ;
 
+DELIMITER $$
+
+CREATE TRIGGER after_pass_insert
+AFTER INSERT ON soft_eng_tolls.pass
+FOR EACH ROW
+BEGIN
+    DECLARE tag_operator INT;
+    DECLARE toll_operator INT;
+
+    -- Get the operator ID of the tag
+    SELECT tag_operator_id
+    INTO tag_operator
+    FROM soft_eng_tolls.tag
+    WHERE tag_ref = NEW.tag_ref;
+
+    -- Get the operator ID of the toll
+    SELECT toll_operator_id
+    INTO toll_operator
+    FROM soft_eng_tolls.toll
+    WHERE toll_id = NEW.toll_id;
+
+    -- Check if the tag operator is different from the toll operator
+    IF tag_operator IS NOT NULL AND toll_operator IS NOT NULL AND tag_operator != toll_operator THEN
+        -- Check if a record already exists in the operator_deliquency table
+        IF EXISTS (
+            SELECT 1
+            FROM soft_eng_tolls.operator_deliquency
+            WHERE debtor_user_id = tag_operator AND creditor_user_id = toll_operator
+        ) THEN
+            -- Update the existing debt
+            UPDATE soft_eng_tolls.operator_deliquency
+            SET debt = debt + NEW.charge, day = NOW()
+            WHERE debtor_user_id = tag_operator AND creditor_user_id = toll_operator;
+        ELSE
+            -- Insert a new record for the delinquency
+            INSERT INTO soft_eng_tolls.operator_deliquency (debtor_user_id, creditor_user_id, debt, day)
+            VALUES (tag_operator, toll_operator, NEW.charge, NOW());
+        END IF;
+    END IF;
+END$$
+
+DELIMITER ;
+
+
+
 -- Insert an admin user
 INSERT INTO soft_eng_tolls.users (user_id, username, password)
 VALUES (1, 'adminuser', 'adminpassword');
