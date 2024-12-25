@@ -73,12 +73,10 @@ CREATE TABLE soft_eng_tolls.`pass` (
 
 -- Operator Delinquency Table
 CREATE TABLE soft_eng_tolls.`operator_deliquency` (
-  debtor_user_id INT,
-  creditor_user_id INT,
+  debtor_id VARCHAR(4),
+  creditor_id VARCHAR(4),
   debt DECIMAL(10, 2),
-  day TIMESTAMP(6),
-  FOREIGN KEY (debtor_user_id) REFERENCES operator (user_id),
-  FOREIGN KEY (creditor_user_id) REFERENCES operator (user_id)
+  day TIMESTAMP(6)
 );
 
 -- Tag-Operator Relationship
@@ -189,9 +187,8 @@ CREATE TRIGGER after_pass_insert
 AFTER INSERT ON soft_eng_tolls.pass
 FOR EACH ROW
 BEGIN
-    DECLARE tag_operator INT;
-    DECLARE toll_operator INT;
-
+    DECLARE tag_operator VARCHAR(4); 
+    DECLARE toll_operator VARCHAR(4);
     -- Get the operator ID of the tag
     SELECT tag_operator_id
     INTO tag_operator
@@ -210,16 +207,16 @@ BEGIN
         IF EXISTS (
             SELECT 1
             FROM soft_eng_tolls.operator_deliquency
-            WHERE debtor_user_id = tag_operator AND creditor_user_id = toll_operator
+            WHERE debtor_id = tag_operator AND creditor_id = toll_operator AND DATE(day) = DATE(NEW.timestmp)
         ) THEN
             -- Update the existing debt
             UPDATE soft_eng_tolls.operator_deliquency
-            SET debt = debt + NEW.charge, day = NOW()
-            WHERE debtor_user_id = tag_operator AND creditor_user_id = toll_operator;
+            SET debt = debt + NEW.charge
+            WHERE debtor_id = tag_operator AND creditor_id = toll_operator AND DATE(day) = DATE(NEW.timestmp);
         ELSE
             -- Insert a new record for the delinquency
-            INSERT INTO soft_eng_tolls.operator_deliquency (debtor_user_id, creditor_user_id, debt, day)
-            VALUES (tag_operator, toll_operator, NEW.charge, NOW());
+            INSERT INTO soft_eng_tolls.operator_deliquency (debtor_id, creditor_id, debt, day)
+            VALUES (tag_operator, toll_operator, NEW.charge, DATE(NEW.timestmp));
         END IF;
     END IF;
 END$$
