@@ -5,23 +5,45 @@ from flask_restful import Resource, reqparse
 from app import api
 from app import db
 from app.models import Admin, User 
-from app.services import login_service, logout_service, healthcheck_service, authenticate, reset_stations, reset_passes, toll_station_passes, pass_analysis, passes_cost, add_passes#, charges_by
+from app.services import login_service, logout_service, healthcheck_service, authenticate, reset_stations, reset_passes, toll_station_passes, pass_analysis, passes_cost, add_passes, charges_by
 import traceback
 from werkzeug.datastructures import FileStorage
 import csv
 import io
 from flask import request
+from io import StringIO
 
 # Συνάρτηση για τη μετατροπή σε CSV
-def convert_to_csv(data):
-    if isinstance(data, list) and len(data) > 0:
-        output = io.StringIO()
-        writer = csv.DictWriter(output, fieldnames=data[0].keys(), delimiter=',')
-        writer.writeheader()
-        writer.writerows(data)
-        output.seek(0)
-        return output.getvalue()
-    return ""
+def convert_to_csv(data, extra_data=None):
+    """
+    Μετατρέπει τα δεδομένα σε CSV, συμπεριλαμβανομένων των επιπλέον πληροφοριών.
+    """
+    output = StringIO()
+    writer = csv.writer(output)
+    
+    if extra_data:  # Check if extra_data is provided
+        # Γράψτε την επικεφαλίδα με επιπλέον πεδία
+        header = list(extra_data.keys()) + list(data[0].keys()) if data else list(extra_data.keys())
+        writer.writerow(header)
+
+        # Γράψτε τα δεδομένα με επιπλέον πεδία
+        if data:
+            for item in data:
+                row = list(extra_data.values()) + list(item.values())
+                writer.writerow(row)
+        else:
+            writer.writerow(list(extra_data.values()))
+    else:
+        # Γράψτε την επικεφαλίδα μόνο για τη λίστα
+        header = list(data[0].keys()) if data else []
+        writer.writerow(header)
+
+        # Γράψτε τα δεδομένα μόνο για τη λίστα
+        for item in data:
+            writer.writerow(list(item.values()))
+
+    output.seek(0)
+    return output.getvalue().encode('utf-8')
 
 # Base URL: https://localhost:9115/api
 
@@ -285,7 +307,7 @@ class PassAnalysis(Resource):
                 if status_code == 204:
                     return '', 204
 
-                csv_data = convert_to_csv(response_data['passList'])
+                csv_data = convert_to_csv(response_data['passList'], response_data)
                 return Response(
                     csv_data,
                     mimetype='text/csv',
@@ -349,21 +371,49 @@ class PassesCost(Resource):
 class ChargesBy(Resource):
     def get(self, tollOpID, date_from, date_to):
         try:
-            format_param = request.args.get('format', default='json')
-            result = charges_by(tollOpID, date_from, date_to)
+            # Authenticate request
+            auth_response = authenticate()
+            if isinstance(auth_response, tuple):
+                return auth_response
 
-            if format_param == 'csv':
-                csv_data = convert_to_csv(result)
-                return Response(csv_data, mimetype='text/csv')
+            # Get user info
+            user_id = auth_response.get("user_id")
+            user = User.query.get(user_id)
+            if not user:
+                return {"message": "User not found"}, 401
+
+            # Get data from service
+            response_data, status_code = charges_by(
+                tollOpID,
+                date_from,
+                date_to,
+                user_id=user_id,
+                is_admin=bool(user.admin)
+            )
+
+            # If error response, return it
+            if status_code >= 400:
+                return response_data, status_code
+
+            # Check format parameter (default to JSON)
+            format_type = request.args.get('format', 'json').lower()
+
+            if format_type == 'csv':
+                # Convert to CSV
+                if not response_data.get('vOpList'):
+                    return '', 204
+
+                csv_data = convert_to_csv(response_data['vOpList'], response_data)
+                return Response(
+                    csv_data,
+                    mimetype='text/csv',
+                    headers={'Content-Disposition': f'attachment;filename=chargesby_{tollOpID}.csv'}
+                )
             else:
-                return jsonify(result), 200
+                return response_data, status_code
+
         except Exception as e:
-            traceback.print_exc()
-            return {
-                'message': 'An error occurred', 
-                'error': str(e),
-                'detailed_error': traceback.format_exc()
-            }, 500
+            return {"message": f"Unexpected error: {str(e)}"}, 500
 
 # Προσθήκη των νέων endpoints στην εφαρμογή Flask
 
