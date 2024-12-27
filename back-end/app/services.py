@@ -281,7 +281,68 @@ def reset_passes(session=None):
         return {"status": "failed", "info": f"Unexpected error: {str(e)}"}
     
 
+def add_passes():
+    """
+    Processes and inserts pass data from an uploaded CSV file.
+    Updates dependent collections and tables, such as tags.
+    """
+    try:
+        # Check if a file is included in the request
+        if 'file' not in request.files:
+            return {"status": "failed", "message": "No file part in the request"}
 
+        file = request.files['file']
+        if file.filename == '':
+            return {"status": "failed", "message": "No selected file"}
+
+        # Check if the file is a valid CSV
+        if not file.filename.endswith('.csv'):
+            return {"status": "failed", "message": "Invalid file type. Please upload a .csv file"}
+
+        # Read the file contents
+        stream = io.StringIO(file.stream.read().decode('utf-8'))
+        reader = csv.DictReader(stream)
+
+        # Validate column names
+        expected_columns = {'timestamp', 'tollID', 'tagRef', 'tagHomeID', 'charge'}
+        if set(reader.fieldnames) != expected_columns:
+            return {"status": "failed", "message": "Invalid CSV format. Columns must match: timestamp, tollID, tagRef, tagHomeID, charge"}
+
+        # Insert data into the database
+        for row in reader:
+            try:
+                # Process each row of the CSV
+                pass_data = Pass(
+                    timestamp=row['timestamp'],
+                    toll_id=row['tollID'],
+                    tag_ref=row['tagRef'],
+                    tag_home_id=row['tagHomeID'],
+                    charge=float(row['charge'])
+                )
+                db.session.add(pass_data)
+
+                # Update dependent collections (e.g., Tag)
+                tag = Tag.query.filter_by(tag_ref=row['tagRef']).first()
+                if not tag:
+                    tag = Tag(
+                        tag_ref=row['tagRef'],
+                        tag_home_id=row['tagHomeID']
+                    )
+                    db.session.add(tag)
+
+            except sqlalchemy.exc.SQLAlchemyError as e:
+                db.session.rollback()
+                print(f"Database error processing row {row}: {str(e)}")
+            except Exception as e:
+                print(f"Unexpected error processing row {row}: {str(e)}")
+
+        # Commit all changes
+        db.session.commit()
+        return {"status": "OK", "message": "Passes data successfully updated"}
+
+    except Exception as e:
+        traceback.print_exc()
+        return {"status": "failed", "error": str(e)}
 
 
 def toll_station_passes(station_id, date_from, date_to, operator_id=None, is_admin=False):
