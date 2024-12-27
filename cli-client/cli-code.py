@@ -24,27 +24,37 @@ session = Session()
 @click.pass_context
 def cli(ctx):
     """CLI for Toll Interoperability System."""
-    ctx.obj = session  # Pass session object to all commands
+    # Ensure ctx.obj is created and contains the session
+    if ctx.obj is None:
+        ctx.obj = session
 
 
 def authenticated_request(endpoint, method="GET", data=None, files=None, ctx=None):
     """Send an authenticated HTTP request."""
-    token = ctx.obj.get_token()  # Get the token from the session object
+    if ctx is None:
+        click.echo("Error: Context not provided")
+        return None
+        
+    token = ctx.obj.get_token()
     if not token:
         click.echo("Error: You are not logged in. Please log in first.")
         return None
+        
     headers = {"X-OBSERVATORY-AUTH": token}
     url = f"{BASE_URL}/{endpoint}"
-    response = requests.request(method, url, headers=headers, json=data, files=files)
-    return response
+    try:
+        response = requests.request(method, url, headers=headers, json=data, files=files)
+        return response
+    except requests.RequestException as e:
+        click.echo(f"Request failed: {str(e)}")
+        return None
 
 
-# Authentication Commands
 @click.command()
 @click.option("--username", required=True, help="Username")
 @click.option("--password", required=True, help="Password")
-@click.pass_obj
-def login(session, username, password):
+@click.pass_context
+def login(ctx, username, password):
     """Login to the system."""
     url = f"{BASE_URL}/login"
     data = {"username": username, "password": password}
@@ -53,13 +63,14 @@ def login(session, username, password):
 
     if response.status_code == 200:
         token = response.json().get("token")
-        session.set_token(token)  # Save the token in the session
+        ctx.obj.set_token(token)
         click.echo(f"Login successful. Token: {token}")
     else:
         click.echo(f"Login failed: {response.status_code}, {response.text}")
 
 
 @click.command()
+@click.pass_context
 def logout(ctx):
     """Logout from the system."""
     token = ctx.obj.get_token()
@@ -72,24 +83,20 @@ def logout(ctx):
     response = requests.post(url, headers=headers)
 
     if response.status_code == 200:
-        ctx.obj.set_token(None)  # Clear the token in the session
+        ctx.obj.set_token(None)
         click.echo("Logout successful.")
     else:
         click.echo(f"Logout failed: {response.status_code}, {response.text}")
 
 
-# Endpoint Commands
 @click.command()
 @click.pass_context
 def healthcheck(ctx):
     """Perform system health check."""
-    click.echo(f"Debug: Current TOKEN = {ctx.obj.get_token()}")  # Debugging output
     response = authenticated_request("admin/healthcheck", ctx=ctx)
-    if response is None:
-        return  # Stop execution if no response
-    if response.status_code == 200:
+    if response and response.status_code == 200:
         click.echo(json.dumps(response.json(), indent=4))
-    else:
+    elif response:
         click.echo(f"Healthcheck failed: {response.status_code}, {response.text}")
 
 
@@ -103,12 +110,12 @@ def tollstationpasses(ctx, station, from_date, to_date, format):
     """Retrieve toll station passes."""
     endpoint = f"tollStationPasses/{station}/{from_date}/{to_date}?format={format}"
     response = authenticated_request(endpoint, ctx=ctx)
-    if response.status_code == 200:
+    if response and response.status_code == 200:
         if format == "json":
             click.echo(json.dumps(response.json(), indent=4))
         else:
             click.echo(response.text)
-    else:
+    elif response:
         click.echo(f"Error: {response.status_code}, {response.text}")
 
 
@@ -123,12 +130,12 @@ def passanalysis(ctx, stationop, tagop, from_date, to_date, format):
     """Analyze passes between station and tag operators."""
     endpoint = f"passAnalysis/{stationop}/{tagop}/{from_date}/{to_date}?format={format}"
     response = authenticated_request(endpoint, ctx=ctx)
-    if response.status_code == 200:
+    if response and response.status_code == 200:
         if format == "json":
             click.echo(json.dumps(response.json(), indent=4))
         else:
             click.echo(response.text)
-    else:
+    elif response:
         click.echo(f"Error: {response.status_code}, {response.text}")
 
 
@@ -143,12 +150,12 @@ def passescost(ctx, stationop, tagop, from_date, to_date, format):
     """Retrieve pass cost between operators."""
     endpoint = f"passesCost/{stationop}/{tagop}/{from_date}/{to_date}?format={format}"
     response = authenticated_request(endpoint, ctx=ctx)
-    if response.status_code == 200:
+    if response and response.status_code == 200:
         if format == "json":
             click.echo(json.dumps(response.json(), indent=4))
         else:
             click.echo(response.text)
-    else:
+    elif response:
         click.echo(f"Error: {response.status_code}, {response.text}")
 
 
@@ -162,12 +169,12 @@ def chargesby(ctx, opid, from_date, to_date, format):
     """Retrieve charges by operator."""
     endpoint = f"chargesBy/{opid}/{from_date}/{to_date}?format={format}"
     response = authenticated_request(endpoint, ctx=ctx)
-    if response.status_code == 200:
+    if response and response.status_code == 200:
         if format == "json":
             click.echo(json.dumps(response.json(), indent=4))
         else:
             click.echo(response.text)
-    else:
+    elif response:
         click.echo(f"Error: {response.status_code}, {response.text}")
 
 
@@ -177,35 +184,35 @@ def chargesby(ctx, opid, from_date, to_date, format):
 def addpasses(ctx, source):
     """Upload new passes from a CSV file."""
     endpoint = "admin/addpasses"
-    headers = {"X-OBSERVATORY-AUTH": ctx.obj.get_token()}
     with open(source, "rb") as csv_file:
         files = {"file": ("passes.csv", csv_file, "text/csv")}
-        response = requests.post(f"{BASE_URL}/{endpoint}", headers=headers, files=files)
-    if response.status_code == 200:
+        response = authenticated_request(endpoint, method="POST", files=files, ctx=ctx)
+    
+    if response and response.status_code == 200:
         click.echo("Passes uploaded successfully.")
-    else:
+    elif response:
         click.echo(f"Upload failed: {response.status_code}, {response.text}")
 
 
 @click.command()
+@click.pass_context
 def resetpasses(ctx):
     """Reset all pass data in the system."""
-    endpoint = "admin/resetpasses"
-    response = authenticated_request(endpoint, method="POST", ctx=ctx)
-    if response.status_code == 200:
+    response = authenticated_request("admin/resetpasses", method="POST", ctx=ctx)
+    if response and response.status_code == 200:
         click.echo("Pass data reset successfully.")
-    else:
+    elif response:
         click.echo(f"Reset failed: {response.status_code}, {response.text}")
 
 
 @click.command()
+@click.pass_context
 def resetstations(ctx):
     """Reset all toll station data in the system."""
-    endpoint = "admin/resetstations"
-    response = authenticated_request(endpoint, method="POST", ctx=ctx)
-    if response.status_code == 200:
+    response = authenticated_request("admin/resetstations", method="POST", ctx=ctx)
+    if response and response.status_code == 200:
         click.echo("Toll station data reset successfully.")
-    else:
+    elif response:
         click.echo(f"Reset failed: {response.status_code}, {response.text}")
 
 
@@ -215,14 +222,12 @@ def resetstations(ctx):
 @click.pass_context
 def usermod(ctx, username, passw):
     """Create new user or change password."""
-    url = f"{BASE_URL}/admin/usermod"
     data = {"username": username, "password": passw}
-    headers = {"X-OBSERVATORY-AUTH": ctx.obj.get_token()}
-    response = requests.post(url, json=data, headers=headers)
-
-    if response.status_code == 200:
+    response = authenticated_request("admin/usermod", method="POST", data=data, ctx=ctx)
+    
+    if response and response.status_code == 200:
         click.echo("success")
-    else:
+    elif response:
         click.echo(f"error: {response.status_code}, {response.text}")
 
 
@@ -230,18 +235,17 @@ def usermod(ctx, username, passw):
 @click.pass_context
 def users(ctx):
     """List all users."""
-    url = f"{BASE_URL}/admin/users"
-    headers = {"X-OBSERVATORY-AUTH": ctx.obj.get_token()}
-    response = requests.get(url, headers=headers)
-
-    if response.status_code == 200:
+    response = authenticated_request("admin/users", ctx=ctx)
+    
+    if response and response.status_code == 200:
         users_list = response.json()
         for user in users_list:
             click.echo(user['username'])
-    else:
+    elif response:
         click.echo(f"Error fetching users: {response.status_code}, {response.text}")
 
 
+# Register all commands
 cli.add_command(login)
 cli.add_command(logout)
 cli.add_command(healthcheck)
@@ -254,6 +258,7 @@ cli.add_command(resetstations)
 cli.add_command(resetpasses)
 cli.add_command(usermod)
 cli.add_command(users)
+
 
 if __name__ == "__main__":
     cli()
