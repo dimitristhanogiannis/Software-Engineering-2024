@@ -8,7 +8,11 @@ import datetime
 from sqlalchemy.exc import SQLAlchemyError
 import sqlalchemy
 import csv
+<<<<<<< HEAD
 from sqlalchemy import and_
+=======
+from sqlalchemy import and_, func
+>>>>>>> 22080a2aa27eae0fbd6945d958e3285c64143711
 import io
 
 
@@ -343,8 +347,9 @@ def toll_station_passes(toll_station_id, date_from, date_to, user_id=None, is_ad
     try:
         # Validate date format
         try:
-            start_date = datetime.strptime(date_from, '%Y%m%d')
-            end_date = datetime.strptime(date_to, '%Y%m%d')
+            start_date = datetime.datetime.strptime(date_from, '%Y%m%d')
+            end_date = datetime.datetime.strptime(date_to, '%Y%m%d')
+            end_date = end_date.replace(hour=23, minute=59, second=59, microsecond=99)
         except ValueError:
             return {"message": "Invalid date format. Use YYYYMMDD"}, 400
 
@@ -388,7 +393,7 @@ def toll_station_passes(toll_station_id, date_from, date_to, user_id=None, is_ad
         response_data = {
             "stationID": toll_station_id,
             "stationOperator": toll.operator_name,
-            "requestTimestamp": datetime.now().strftime("%Y-%m-%d %H:%M"),
+            "requestTimestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
             "periodFrom": start_date.strftime("%Y-%m-%d %H:%M"),
             "periodTo": end_date.strftime("%Y-%m-%d %H:%M"),
             "nPasses": len(pass_list),
@@ -396,6 +401,135 @@ def toll_station_passes(toll_station_id, date_from, date_to, user_id=None, is_ad
         }
 
         return response_data, 200 if pass_list else 204
+
+    except Exception as e:
+        return {"message": f"Internal server error: {str(e)}"}, 500
+    
+
+def pass_analysis(stationOpID, tagOpID, date_from, date_to, user_id=None, is_admin=False):
+    """
+    Service function to get pass analysis data between two operators.
+    Handles authorization and data retrieval.
+    """
+    try:
+        # Validate date format
+        try:
+            start_date = datetime.datetime.strptime(date_from, '%Y%m%d')
+            end_date = datetime.datetime.strptime(date_to, '%Y%m%d')
+            end_date = end_date.replace(hour=23, minute=59, second=59, microsecond=99)
+        except ValueError:
+            return {"message": "Invalid date format. Use YYYYMMDD"}, 400
+
+        # Check authorization if not admin
+        if not is_admin:
+            # Check if the user has access to either stationOpID or tagOpID
+            has_station_access = TollBelongsToOperator.query.filter_by(
+                user_id=user_id
+            ).join(Toll).filter(Toll.toll_operator_id == stationOpID).first()
+            # Assuming you have a TagHasOperator model for user-tagOp relationships
+            #has_tag_access = TagHasOperator.query.filter_by(
+            #    user_id=user_id
+            #).join(Tag).filter(Tag.tag_operator_id == tagOpID).first()
+
+            #if not has_station_access and not has_tag_access:
+            if not has_station_access:
+                return {"message": "Unauthorized access to this data"}, 401
+
+        # Query passes for the given operators and date range
+        passes = Pass.query.filter(
+            and_(
+                Pass.tag_operator_id == tagOpID,
+                Pass.timestmp >= start_date,
+                Pass.timestmp <= end_date
+            )
+        ).join(Toll).filter(Toll.toll_operator_id == stationOpID).order_by(Pass.timestmp).all()
+
+        # Format response data
+        pass_list = []
+        for idx, pass_entry in enumerate(passes, 1):
+            pass_data = {
+                "passIndex": idx,
+                "passID": str(pass_entry.pass_id),
+                "stationID": pass_entry.toll_id,  # Include stationID
+                "timestamp": pass_entry.timestmp.strftime("%Y-%m-%d %H:%M"),
+                "tagID": pass_entry.tag_ref,
+                "passCharge": float(pass_entry.charge) if pass_entry.charge else 0.0
+            }
+            pass_list.append(pass_data)
+
+        response_data = {
+            "stationOpID": stationOpID,
+            "tagOpID": tagOpID,
+            "requestTimestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
+            "periodFrom": start_date.strftime("%Y-%m-%d %H:%M"),
+            "periodTo": end_date.strftime("%Y-%m-%d %H:%M"),
+            "nPasses": len(pass_list),
+            "passList": pass_list
+        }
+
+        return response_data, 200 if pass_list else 204
+
+    except Exception as e:
+        return {"message": f"Internal server error: {str(e)}"}, 500    
+
+
+def passes_cost(tollOpID, tagOpID, date_from, date_to, user_id=None, is_admin=False):
+    """
+    Service function to calculate the cost of passes between two operators.
+    Handles authorization and data retrieval.
+    """
+    try:
+        # Validate date format
+        try:
+            start_date = datetime.datetime.strptime(date_from, '%Y%m%d')
+            end_date = datetime.datetime.strptime(date_to, '%Y%m%d')
+            end_date = end_date.replace(hour=23, minute=59, second=59, microsecond=99)
+        except ValueError:
+            return {"message": "Invalid date format. Use YYYYMMDD"}, 400
+
+        # Check authorization if not admin
+        if not is_admin:
+            # Check if the user has access to the toll operator's data
+            operator_toll = TollBelongsToOperator.query.filter_by(
+                user_id=user_id
+            ).join(Toll).filter(Toll.toll_operator_id == tollOpID).first()
+            if not operator_toll:
+                return {"message": "Unauthorized access to this toll operator's data"}, 401
+
+        # Calculate the total cost of passes for the given operators and date range
+        total_cost = db.session.query(
+            func.sum(Pass.charge).label('total_cost')
+        ).filter(
+            and_(
+                Pass.tag_operator_id == tagOpID,
+                Pass.timestmp >= start_date,
+                Pass.timestmp <= end_date
+            )
+        ).join(Toll).filter(Toll.toll_operator_id == tollOpID).scalar()
+
+        # If no passes found, total_cost will be None, set it to 0.0
+        total_cost = total_cost or 0.0
+
+        # Count the number of passes
+        n_passes = Pass.query.filter(
+            and_(
+                Pass.tag_operator_id == tagOpID,
+                Pass.timestmp >= start_date,
+                Pass.timestmp <= end_date
+            )
+        ).join(Toll).filter(Toll.toll_operator_id == tollOpID).count()
+
+        response_data = {
+            "tollOpID": tollOpID,
+            "tagOpID": tagOpID,
+            "requestTimestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
+            "periodFrom": start_date.strftime("%Y-%m-%d %H:%M"),
+            "periodTo": end_date.strftime("%Y-%m-%d %H:%M"),
+            "nPasses": n_passes,
+            "passesCost": float(total_cost)  # Convert Decimal to float
+        }
+
+        return response_data, 200
 
     except Exception as e:
         return {"message": f"Internal server error: {str(e)}"}, 500
