@@ -8,11 +8,7 @@ import datetime
 from sqlalchemy.exc import SQLAlchemyError
 import sqlalchemy
 import csv
-<<<<<<< HEAD
-from sqlalchemy import and_
-=======
 from sqlalchemy import and_, func
->>>>>>> 22080a2aa27eae0fbd6945d958e3285c64143711
 import io
 
 

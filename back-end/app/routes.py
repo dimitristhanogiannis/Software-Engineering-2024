@@ -5,11 +5,7 @@ from flask_restful import Resource, reqparse
 from app import api
 from app import db
 from app.models import Admin, User 
-<<<<<<< HEAD
-from app.services import login_service, logout_service, healthcheck_service, authenticate, reset_stations, reset_passes, toll_station_passes, add_passes#, pass_analysis, passes_cost, charges_by
-=======
 from app.services import login_service, logout_service, healthcheck_service, authenticate, reset_stations, reset_passes, toll_station_passes, pass_analysis, passes_cost#, add_passes, charges_by
->>>>>>> 22080a2aa27eae0fbd6945d958e3285c64143711
 import traceback
 from werkzeug.datastructures import FileStorage
 import csv
