@@ -2,8 +2,8 @@
 Flask
 Flask-RESTful
 Flask-SQLAlchemy
-mysql-connector-python
-pymysql
+PyJWT
+requests
 
 # Requirements for Frontend 
 

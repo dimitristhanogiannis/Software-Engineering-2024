@@ -1,14 +1,16 @@
 #Εδω θα ορίζουμε όλα τα endpoints
 
 from flask import jsonify, request, Response
-from flask_restful import Resource
+from flask_restful import Resource, reqparse
 from app import api
-from app.services import adding, get_user_info, login_service, logout_service, healthcheck#, reset_stations, reset_passes, add_passes, toll_station_passes, pass_analysis, passes_cost, charges_by
+from app import db
+from app.models import Admin, User 
+from app.services import login_service, logout_service, healthcheck_service, authenticate, reset_stations, reset_passes, toll_station_passes, pass_analysis, passes_cost, add_passes#, charges_by
 import traceback
+from werkzeug.datastructures import FileStorage
 import csv
 import io
 from flask import request
-import pymysql
 
 # Συνάρτηση για τη μετατροπή σε CSV
 def convert_to_csv(data):
@@ -22,28 +24,6 @@ def convert_to_csv(data):
     return ""
 
 # Base URL: https://localhost:9115/api
-
-class Add(Resource):
-    def post(self):
-        postedData = request.get_json()
-        x = postedData["x"]
-        y = postedData["y"]
-        r = adding(x, y)
-        return {"Sum": r, "Status Code": 200}, 200
-
-class GetUserEmail(Resource):
-    def post(self):
-        try:
-            posted_data = request.get_json()
-            username = posted_data.get("username")
-            user = get_user_info(username)
-            return {"email": user.email}, 200
-        except Exception as e:
-            return {"message": "An error occurred", "error": str(e)}, 500
-
-# Endpoint για Login
-from flask import request
-import traceback
 
 class Login(Resource):
     def post(self):
@@ -74,8 +54,20 @@ class Login(Resource):
 class Logout(Resource):
     def post(self):
         try:
-            token = request.headers.get('X-OBSERVATORY-AUTH')  # Ανάκτηση του token
-            return logout_service(token)  # Περνάμε το token, όχι headers
+            token = request.headers.get('X-OBSERVATORY-AUTH')
+            if not token:
+                return {"message": "Missing token"}, 401
+            
+            # Call logout_service and check its response
+            logout_response = logout_service(token)
+            
+            # If logout_service returns an error response, return that
+            if isinstance(logout_response, tuple):
+                return logout_response
+            
+            # Otherwise, return 200 OK with empty response body
+            return {}, 200  
+        
         except Exception as e:
             traceback.print_exc()
             return {
@@ -84,176 +76,274 @@ class Logout(Resource):
                 'detailed_error': traceback.format_exc()
             }, 500
 
+
+
 class Healthcheck(Resource):
     def get(self):
         try:
-            # Extract user credentials or token
-            username = request.headers.get("Username")
-            password = request.headers.get("Password")
-            
-            if not username or not password:
-                return {
-                    "status": "failed",
-                    "dbconnection": "mysql://root@localhost/soft_eng_tolls"
-                }, 401
+            # Authenticate first
+            auth_response = authenticate()
 
-            # Check if the user is an admin
-            connection = pymysql.connect(
-                host="localhost",
-                user="root",
-                password="",
-                database="soft_eng_tolls",
-            )
-            
-            try:
-                with connection.cursor() as cursor:
-                    cursor.execute(
-                        """
-                        SELECT 1 
-                        FROM admin
-                        JOIN users ON admin.user_id = users.user_id
-                        WHERE username = %s AND pass = %s
-                        """,
-                        (username, password),
-                    )
-                    result = cursor.fetchone()
-                
-                if not result:
-                    return {
-                        "status": "failed",
-                        "dbconnection": "mysql://root@localhost/soft_eng_tolls"
-                    }, 401
-                
-                # Call healthcheck function
-                status = healthcheck()
-                if status['status'] == 'OK':
-                    return status, 200
-                else:
-                    return status, 401
-            
-            finally:
-                connection.close()
+            # Check if authenticate() returns an error response
+            if isinstance(auth_response, tuple):
+                return auth_response  # authenticate() already returns a proper response
+
+            # Check if the authenticated user is an admin
+            user_id = auth_response.get("user_id")
+            user = User.query.get(user_id)
+            if not user or not user.admin:  # Assuming you have a relationship to an Admin model
+                return {"message": "Unauthorized"}, 401
+
+            # Now proceed with healthcheck 
+            status = healthcheck_service()
+
+            # Return the response with appropriate status code
+            if status.get("status") == "OK":
+                return status, 200
+            else:
+                return status, 500
 
         except Exception as e:
-            traceback.print_exc()
-            return {
-                "status": "failed",
-                "dbconnection": "mysql://root@localhost/soft_eng_tolls"
-            }, 401
+            return {"message": f"Unexpected error: {str(e)}"}, 500
+
+
+
         
 # Endpoint για επαναφορά των σταθμών διοδίων
 class ResetStations(Resource):
     def post(self):
         try:
+            # Authenticate the request first, only allow admin access
+            auth_response = authenticate()
+            if isinstance(auth_response, tuple):
+                return auth_response
+
+            # Check if the user is admin
+            user_id = auth_response.get("user_id")
+            user = User.query.get(user_id)
+            if not user or not user.admin:
+                return {"message": "Unauthorized"}, 401
+
             status = reset_stations()
 
             if status['status'] == 'OK':
                 return jsonify(status), 200
             else:
-                return jsonify(status), 400
+                return jsonify(status), 500  # Return the status dictionary directly with 500 status code
         except Exception as e:
             traceback.print_exc()
             return {
-                'message': 'An error occurred', 
+                'message': 'An error occurred',
                 'error': str(e),
                 'detailed_error': traceback.format_exc()
             }, 500
 
-# Endpoint για επαναφορά διελεύσεων
 class ResetPasses(Resource):
     def post(self):
         try:
-            status = reset_passes()
+            # Authenticate and check admin
+            auth_response = authenticate()
+            if isinstance(auth_response, tuple):
+                return auth_response
+            user_id = auth_response.get("user_id")
+            user = User.query.get(user_id)
+            if not user or not user.admin:
+                return {"status": "failed", "info": "Unauthorized access"}, 401
 
-            if status['status'] == 'OK':
-                return jsonify(status), 200
-            else:
-                return jsonify(status), 400
+            # Reset passes
+            try:
+                result = reset_passes()  # Ensure this function handles DB commits/rollbacks
+                db.session.commit()
+                return result, 200
+            except Exception as e:
+                db.session.rollback()  # Rollback transaction on error
+                return {"status": "failed", "info": str(e)}, 500
         except Exception as e:
-            traceback.print_exc()
-            return {
-                'message': 'An error occurred', 
-                'error': str(e),
-                'detailed_error': traceback.format_exc()
-            }, 500
+            return {"status": "failed", "info": f"Unexpected error: {str(e)}"}, 500
+        finally:
+            db.session.close()  # Close the session
 
-# Endpoint για προσθήκη διελεύσεων
 class AddPasses(Resource):
     def post(self):
         try:
-            status = add_passes()
+            # Authenticate and check admin
+            auth_response = authenticate()
+            if isinstance(auth_response, tuple):
+                return auth_response
+            user_id = auth_response.get("user_id")
+            user = User.query.get(user_id)
+            if not user or not user.admin:
+                return {"status": "failed", "info": "Unauthorized access"}, 401
 
-            if status['status'] == 'OK':
-                return jsonify(status), 200
-            else:
-                return jsonify(status), 400
+            # Parse the incoming CSV file
+            parser = reqparse.RequestParser()
+            parser.add_argument(
+                "file",
+                type=FileStorage,
+                location="files",
+                required=True,
+                help="CSV file containing pass data is required.",
+            )
+            args = parser.parse_args()
+            file = args["file"]
+
+            # Process the file
+            result = add_passes(file)
+            db.session.commit()
+            return result, 200
         except Exception as e:
-            traceback.print_exc()
-            return {
-                'message': 'An error occurred', 
-                'error': str(e),
-                'detailed_error': traceback.format_exc()
-            }, 500
+            db.session.rollback()
+            return {"status": "failed", "info": f"Unexpected error: {str(e)}"}, 500
+        finally:
+            db.session.close()
 
 # Διαχείριση διελεύσεων για συγκεκριμένο σταθμό
 class TollStationPasses(Resource):
     def get(self, tollStationID, date_from, date_to):
         try:
-            format_param = request.args.get('format', default='json')
-            result = toll_station_passes(tollStationID, date_from, date_to)
+            # Authenticate request
+            auth_response = authenticate()
+            if isinstance(auth_response, tuple):
+                return auth_response
+
+            # Get user info
+            user_id = auth_response.get("user_id")
+            user = User.query.get(user_id)
             
-            if format_param == 'csv':
-                csv_data = convert_to_csv(result)
-                return Response(csv_data, mimetype='text/csv')
+            if not user:
+                return {"message": "User not found"}, 401
+
+            # Get data from service
+            response_data, status_code = toll_station_passes(
+                tollStationID,
+                date_from,
+                date_to,
+                user_id=user_id,
+                is_admin=bool(user.admin)
+            )
+
+            # If error response, return it
+            if status_code >= 400:
+                return response_data, status_code
+
+            # Check format parameter (default to JSON)
+            format_type = request.args.get('format', 'json').lower()
+
+            if format_type == 'csv':
+                # Convert to CSV
+                if status_code == 204:
+                    return '', 204
+                    
+                csv_data = convert_to_csv(response_data['passList'])
+                return Response(
+                    csv_data,
+                    mimetype='text/csv',
+                    headers={'Content-Disposition': f'attachment;filename=passes_{tollStationID}.csv'}
+                )
             else:
-                return jsonify(result), 200
+                return response_data, status_code
+
         except Exception as e:
-            traceback.print_exc()
-            return {
-                'message': 'An error occurred', 
-                'error': str(e),
-                'detailed_error': traceback.format_exc()
-            }, 500
+            return {"message": f"Unexpected error: {str(e)}"}, 500
+
+
 
 # Ανάλυση διελεύσεων μεταξύ operators
 class PassAnalysis(Resource):
     def get(self, stationOpID, tagOpID, date_from, date_to):
         try:
-            format_param = request.args.get('format', default='json')
-            result = pass_analysis(stationOpID, tagOpID, date_from, date_to)
+            # Authenticate request
+            auth_response = authenticate()
+            if isinstance(auth_response, tuple):
+                return auth_response
 
-            if format_param == 'csv':
-                csv_data = convert_to_csv(result)
-                return Response(csv_data, mimetype='text/csv')
+            # Get user info
+            user_id = auth_response.get("user_id")
+            user = User.query.get(user_id)
+            if not user:
+                return {"message": "User not found"}, 401
+
+            # Get data from service
+            response_data, status_code = pass_analysis(
+                stationOpID,
+                tagOpID,
+                date_from,
+                date_to,
+                user_id=user_id,
+                is_admin=bool(user.admin)
+            )
+
+            # If error response, return it
+            if status_code >= 400:
+                return response_data, status_code
+
+            # Check format parameter (default to JSON)
+            format_type = request.args.get('format', 'json').lower()
+
+            if format_type == 'csv':
+                # Convert to CSV
+                if status_code == 204:
+                    return '', 204
+
+                csv_data = convert_to_csv(response_data['passList'])
+                return Response(
+                    csv_data,
+                    mimetype='text/csv',
+                    headers={'Content-Disposition': f'attachment;filename=passanalysis_{stationOpID}_{tagOpID}.csv'}
+                )
             else:
-                return jsonify(result), 200
+                return response_data, status_code
+
         except Exception as e:
-            traceback.print_exc()
-            return {
-                'message': 'An error occurred', 
-                'error': str(e),
-                'detailed_error': traceback.format_exc()
-            }, 500
+            return {"message": f"Unexpected error: {str(e)}"}, 500
 
 # Κόστος διελεύσεων για συγκεκριμένο operator
 class PassesCost(Resource):
     def get(self, tollOpID, tagOpID, date_from, date_to):
         try:
-            format_param = request.args.get('format', default='json')
-            result = passes_cost(tollOpID, tagOpID, date_from, date_to)
+            # Authenticate request
+            auth_response = authenticate()
+            if isinstance(auth_response, tuple):
+                return auth_response
 
-            if format_param == 'csv':
-                csv_data = convert_to_csv(result)
-                return Response(csv_data, mimetype='text/csv')
+            # Get user info
+            user_id = auth_response.get("user_id")
+            user = User.query.get(user_id)
+            if not user:
+                return {"message": "User not found"}, 401
+
+            # Get data from service
+            response_data, status_code = passes_cost(
+                tollOpID,
+                tagOpID,
+                date_from,
+                date_to,
+                user_id=user_id,
+                is_admin=bool(user.admin)
+            )
+
+            # If error response, return it
+            if status_code >= 400:
+                return response_data, status_code
+
+            # Check format parameter (default to JSON)
+            format_type = request.args.get('format', 'json').lower()
+
+            if format_type == 'csv':
+                # Convert to CSV (adjust for single-item response)
+                csv_data = f"tollOpID,tagOpID,requestTimestamp,periodFrom,periodTo,nPasses,passesCost\n"
+                csv_data += f"{response_data['tollOpID']},{response_data['tagOpID']},{response_data['requestTimestamp']},"
+                csv_data += f"{response_data['periodFrom']},{response_data['periodTo']},{response_data['nPasses']},{response_data['passesCost']}"
+                return Response(
+                    csv_data,
+                    mimetype='text/csv',
+                    headers={'Content-Disposition': f'attachment;filename=passescost_{tollOpID}_{tagOpID}.csv'}
+                )
             else:
-                return jsonify(result), 200
+                return response_data, status_code
+
         except Exception as e:
-            traceback.print_exc()
-            return {
-                'message': 'An error occurred', 
-                'error': str(e),
-                'detailed_error': traceback.format_exc()
-            }, 500
+            return {"message": f"Unexpected error: {str(e)}"}, 500
 
 # Χρεώσεις από άλλους λειτουργούς για συγκεκριμένο operator
 class ChargesBy(Resource):
@@ -276,8 +366,7 @@ class ChargesBy(Resource):
             }, 500
 
 # Προσθήκη των νέων endpoints στην εφαρμογή Flask
-api.add_resource(Add, "/api/add")
-api.add_resource(GetUserEmail, "/api/get_email")
+
 api.add_resource(Login, "/api/login")
 api.add_resource(Logout, "/api/logout")
 api.add_resource(Healthcheck, "/api/admin/healthcheck")

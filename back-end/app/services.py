@@ -1,35 +1,99 @@
 #Εδω θα υλοποιήσουμε όλες τις συναρτήσεις που χρειάζονται τα endpoints για να λειτουργήσουν
+from flask import jsonify, request
 from app import db
-from app.models import User
+from app.models import User, Toll, Tag, Pass, Admin, TollBelongsToOperator, TagHasOperator, Operator
 import traceback
-import mysql.connector
-import pymysql
+import jwt
+import datetime
+from sqlalchemy.exc import SQLAlchemyError
+import sqlalchemy
+import csv
+from sqlalchemy import and_, func
+import io
 
-# Ορισμός των service functions
 
-def adding(x, y):
-    r = x+y
-    return r
+# Secret key for encoding/decoding JWT tokens
+SECRET_KEY = "your_secret_key_here"
 
-def get_user_info(username):
+# Token blacklist for invalidation
+token_blacklist = set()
+
+def invalidate_token(token):
+    """
+    Add the given token to the blacklist.
+    """
+    token_blacklist.add(token)
+
+def is_token_invalidated(token):
+    """
+    Check if the token is in the blacklist.
+    """
+    return token in token_blacklist
+
+def generate_token(user_id):
+    """
+    Generates a JWT token for the given user_id.
+    """
     try:
-        # Verify the input
-        if not username:
-            raise ValueError("Username cannot be empty or None")
-        
-        # Directly query and return the first user matching the username
-        user = User.query.filter_by(username=username).first()
-        
-        # If no user found, return None (which will be handled in the route)
-        return user
+        payload = {
+            "user_id": user_id,
+            "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=24)  # Token expires in 24 hours
+        }
+        token = jwt.encode(payload, SECRET_KEY, algorithm="HS256")
+        return token
     except Exception as e:
-        # Log the full error for debugging
-        print(f"Error in get_user_info: {str(e)}")
-        print("Full traceback:")
         traceback.print_exc()
-        
-        # Re-raise the exception to be caught by the caller
         raise
+
+def decode_token(token):
+    """
+    Decodes the JWT token and returns the user_id.
+    """
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
+        return payload["user_id"]
+    except jwt.ExpiredSignatureError:
+        return {"message": "Token has expired"}, 401
+    except jwt.InvalidTokenError:
+        return {"message": "Invalid token"}, 401
+    
+
+
+def authenticate():
+    """
+    Authenticates requests using JWT tokens from the X-OBSERVATORY-AUTH header.
+    Returns the authenticated user's ID on success, or an error response tuple on failure.
+    """
+    try:
+        # Get token from the custom header
+        token = request.headers.get("X-OBSERVATORY-AUTH")
+        
+        # Check if token exists
+        if not token:
+            return {"message": "X-OBSERVATORY-AUTH header is missing"}, 401
+        
+        # Check if the token is blacklisted
+        if is_token_invalidated(token):
+            return {"message": "Token has been invalidated"}, 401
+        
+        # Verify and decode the token
+        user_id = decode_token(token)
+        
+        # If decode_token returned an error response
+        if isinstance(user_id, tuple):
+            return user_id
+        
+        # Success case - return user info
+        return {
+            "user_id": user_id,
+            "status": "authenticated"
+        }
+
+    except Exception as e:
+        return {"message": f"Authentication error: {str(e)}"}, 500
+
+
+
 
 def login_service(posted_data):
     try:
@@ -41,149 +105,427 @@ def login_service(posted_data):
         if not username or not password:
             return {'message': 'Username and password are required'}, 400
 
-        # Database connection
-        connection = mysql.connector.connect(
-            host='localhost',  # Replace with your database host
-            user='root',       # Replace with your database user
-            password='',  # Replace with your database password
-            database='soft_eng_tolls'
-        )
-        cursor = connection.cursor(dictionary=True)
+        # Query user using SQLAlchemy model
+        print(str(User.query.filter_by(username=username).statement))
+        user = User.query.filter_by(username=username).first()
 
-        # Query to check credentials
-        query = """
-            SELECT u.user_id, u.username, u.pass 
-            FROM users u
-            WHERE u.username = %s
-        """
-        cursor.execute(query, (username,))
-        user = cursor.fetchone()
-
-        # Close the cursor and connection
-        cursor.close()
-        connection.close()
-
-        if user and user['pass'] == password:
-            # Generate a token or retrieve one from a secure storage
-            token = f"USER-{user['user_id']}"  # Example token generation
+        if user and user.password == password:
+            # Generate JWT token
+            token = generate_token(user.user_id)
             return {"token": token}, 200
         else:
             return {'message': 'Invalid credentials'}, 401
 
-    except mysql.connector.Error as db_err:
-        traceback.print_exc()
-        return {
-            'message': 'Database error occurred',
-            'error': str(db_err)
-        }, 500
     except Exception as e:
         traceback.print_exc()
         return {
-            'message': 'An error occurred',
-            'error': str(e),
-            'detailed_error': traceback.format_exc()
+            'message': 'An internal server error occurred',
+            'error': str(e)
         }, 500
 
-def logout_service(token):
+
+def logout_service(auth_header):
     try:
-        if not token:  # Check if token is missing
-            return {"message": "Missing token"}, 401
+        if not auth_header:
+            return {"message": "Missing authentication header"}, 401
 
-        # Connect to the database
-        connection = mysql.connector.connect(
-            host='localhost',  # Replace with your database host
-            user='root',       # Replace with your database user
-            password='',  # Replace with your database password
-            database='soft_eng_tolls'
-        )
-        cursor = connection.cursor(dictionary=True)
+        # Extract token from header
+        token = auth_header.replace("Bearer ", "")
+        decoded_data = decode_token(token)
 
-        # Query to check if the token exists in the database (mock implementation, replace as needed)
-        query = """
-            SELECT user_id FROM users
-            WHERE CONCAT('USER-', user_id) = %s
-        """
-        cursor.execute(query, (token,))
-        user = cursor.fetchone()
+        if isinstance(decoded_data, tuple):  # If decoding failed, it will return a tuple with an error message and code
+            return decoded_data
 
+        user_id = decoded_data  # If decoding is successful, decoded_data is the user_id
+
+        # Query user to validate token matches an existing user
+        user = User.query.get(user_id)
         if user:
-            # Simulate token invalidation (optional: add session management table or logic)
-            # Example: Removing token from active sessions or marking as invalid
-            # For this implementation, we simply return success
-            cursor.close()
-            connection.close()
-            return {}, 200
+            # Invalidate the token
+            invalidate_token(token)
+
+            # Successfully authenticated, no need to return anything
+            return 
         else:
-            cursor.close()
-            connection.close()
             return {"message": "Invalid token"}, 401
 
-    except mysql.connector.Error as db_err:
-        traceback.print_exc()
-        return {
-            'message': 'Database error occurred',
-            'error': str(db_err)
-        }, 500
     except Exception as e:
+        # Log the error
         traceback.print_exc()
+
+        # Return 500 error
         return {
-            "message": "An error occurred",
-            "error": str(e),
-            "detailed_error": traceback.format_exc(),
+            "message": "An internal server error occurred",
+            "error": str(e)
         }, 500
 
-def healthcheck(connection_details=None):
-    # Default connection details if none are provided
-    connection_details = connection_details or {
-        "host": "localhost",
-        "user": "root",
-        "password": "",
-        "database": "soft_eng_tolls"
-    }
-    
-    # Construct a readable connection string for debugging
-    connection_string = f"mysql://{connection_details['user']}@{connection_details['host']}/{connection_details['database']}"
 
+def healthcheck_service():
+    """
+    This function performs the actual healthcheck logic, querying the database 
+    to count the number of toll stations, tags, and passes.
+    """
     try:
-        # Establish a connection to the database
-        connection = pymysql.connect(
-            host=connection_details["host"],
-            user=connection_details["user"],
-            password=connection_details["password"],
-            database=connection_details["database"],
-        )
+        n_stations = db.session.query(Toll).count()
+        n_tags = db.session.query(Tag).count()
+        n_passes = db.session.query(Pass).count()
 
-        try:
-            with connection.cursor() as cursor:
-                # Query to count the number of toll stations
-                cursor.execute("SELECT COUNT(*) FROM toll;")
-                n_stations = cursor.fetchone()[0]
+        return {
+            "status": "OK",
+            "dbconnection": "mysql://root@localhost/soft_eng_tolls",
+            "n_stations": n_stations,
+            "n_tags": n_tags,
+            "n_passes": n_passes
+        }
 
-                # Query to count the number of tags
-                cursor.execute("SELECT COUNT(*) FROM tag;")
-                n_tags = cursor.fetchone()[0]
-
-                # Query to count the number of passes
-                cursor.execute("SELECT COUNT(*) FROM pass;")
-                n_passes = cursor.fetchone()[0]
-
-            # If all queries succeed, return the success response
-            return {
-                "status": "OK",
-                "dbconnection": connection_string,
-                "n_stations": n_stations,
-                "n_tags": n_tags,
-                "n_passes": n_passes,
-            }
-        finally:
-            connection.close()
-
-    except Exception as e:
-        # Log traceback for debugging
-        traceback.print_exc()
-
-        # Return failure response with just status and dbconnection
+    except SQLAlchemyError as e:
         return {
             "status": "failed",
-            "dbconnection": connection_string
+            "dbconnection": "mysql://root@localhost/soft_eng_tolls",
+            "error": f"Database error: {str(e)}"
         }
+    except Exception as e:
+        return {
+            "status": "failed",
+            "dbconnection": "mysql://root@localhost/soft_eng_tolls",
+            "error": f"Unexpected error: {str(e)}"
+        }
+    
+
+
+def reset_stations():
+    """
+    Resets toll stations in the database from the tollstations2024.csv file.
+    Handles duplicate entries by updating existing ones.
+    """
+    try:
+        # Import new toll stations from CSV
+        with open("./app/tollstations2024.csv", 'r', encoding='utf-8') as file:  # Adjust the file path if needed
+            reader = csv.reader(file)
+            next(reader)  # Skip the header row
+
+            for row in reader:
+                try:
+                    toll = Toll(
+                        toll_operator_id=row[0],
+                        operator_name=row[1],
+                        toll_id=row[2],
+                        toll_name=row[3],
+                        PM=row[4],
+                        locality=row[5],
+                        road=row[6],
+                        lat=float(row[7]),
+                        longitude=float(row[8]),
+                        toll_email=row[9],
+                        Price1=float(row[10]),
+                        Price2=float(row[11]),
+                        Price3=float(row[12]),
+                        Price4=float(row[13])
+                    )
+                    db.session.add(toll)
+                    db.session.commit()
+                except sqlalchemy.exc.IntegrityError as e:
+                    db.session.rollback()
+                    if "Duplicate entry" in str(e):
+                        toll_name = row[3]
+                        existing_toll = Toll.query.filter_by(toll_name=toll_name).first()
+                        if existing_toll:
+                            # Update existing_toll attributes with data from row
+                            existing_toll.toll_operator_id = row[0]
+                            # ... update other attributes as needed ...
+                            db.session.commit()
+                            print(f"Updated existing toll station: {toll_name}")
+                    else:
+                        print(f"Error inserting toll station: {row} - {e}")
+
+        return {"status": "OK"}
+
+    except Exception as e:
+        db.session.rollback()
+        return {"status": "failed", "error": str(e)}
+    
+
+    
+def reset_passes(session=None):
+    """
+    Resets all pass-related data, deletes dependent collections, 
+    and resets the admin account to default credentials.
+
+    Args:
+        session (sqlalchemy.orm.Session): An optional session object to use.
+
+    Returns:
+        dict: A status object indicating success or failure.
+    """
+    try:
+        session = session or db.session
+
+        # Delete all passes
+        session.query(Pass).delete()
+        
+        # Delete dependent data
+        session.query(Tag).delete()
+
+        # Reset admin user credentials
+        admin_user = session.query(User).join(Admin).first()
+        if admin_user:
+            admin_user.username = 'admin'
+            admin_user.password = 'freepasses4all'  # Ensure hashed passwords if implemented
+
+        session.commit()
+        return {"status": "OK"}
+    except sqlalchemy.exc.SQLAlchemyError as e:
+        session.rollback()
+        return {"status": "failed", "info": f"Database error: {str(e)}"}
+    except Exception as e:
+        session.rollback()
+        return {"status": "failed", "info": f"Unexpected error: {str(e)}"}
+    
+
+def add_passes(file):
+    """
+    Adds pass data from a CSV file, updating the database with tags and passes.
+
+    Args:
+        file (FileStorage): The uploaded CSV file.
+
+    Returns:
+        dict: A status object indicating success or failure.
+    """
+    try:
+        csv_data = csv.reader(file.stream.read().decode("utf-8").splitlines())
+        next(csv_data)  # Skip the header row
+
+        # === First Pass: Create Tags ===
+        for row in csv_data:
+            tag_ref = row[2]
+            tag_operator_id = row[3]
+
+            # Insert tag if it doesn't exist
+            existing_tag = Tag.query.filter_by(tag_ref=tag_ref, tag_operator_id=tag_operator_id).first()
+            if not existing_tag:
+                tag = Tag(tag_ref=tag_ref, balance=0.00, tag_operator_id=tag_operator_id)
+                db.session.add(tag)
+
+        # Commit tags before inserting passes
+        db.session.commit()
+
+        # Reset file stream and re-read data
+        file.stream.seek(0)
+        csv_data = csv.reader(file.stream.read().decode("utf-8").splitlines())
+        next(csv_data)  # Skip the header row again
+
+        # === Second Pass: Insert Passes ===
+        for row in csv_data:
+            pass_entry = Pass(
+                timestmp=row[0],
+                toll_id=row[1],
+                tag_ref=row[2],
+                tag_operator_id=row[3],
+                charge=row[4],
+            )
+            db.session.add(pass_entry)
+
+        return {"status": "OK", "info": "Pass data imported successfully!"}
+    except sqlalchemy.exc.SQLAlchemyError as e:
+        db.session.rollback()
+        return {"status": "failed", "info": f"Database error: {str(e)}"}
+    except Exception as e:
+        db.session.rollback()
+        return {"status": "failed", "info": f"Unexpected error: {str(e)}"}
+
+
+def toll_station_passes(toll_station_id, date_from, date_to, user_id=None, is_admin=False):
+    """
+    Service function to get passes for a specific toll station within a date range.
+    Handles authorization and data retrieval.
+    """
+    try:
+        # Validate date format
+        try:
+            start_date = datetime.datetime.strptime(date_from, '%Y%m%d')
+            end_date = datetime.datetime.strptime(date_to, '%Y%m%d')
+            end_date = end_date.replace(hour=23, minute=59, second=59, microsecond=99)
+        except ValueError:
+            return {"message": "Invalid date format. Use YYYYMMDD"}, 400
+
+        # Check if toll exists
+        toll = Toll.query.get(toll_station_id)
+        if not toll:
+            return {"message": "Toll station not found"}, 404
+
+        # Check authorization if not admin
+        if not is_admin:
+            operator_toll = TollBelongsToOperator.query.filter_by(
+                toll_id=toll_station_id,
+                user_id=user_id
+            ).first()
+            if not operator_toll:
+                return {"message": "Unauthorized access to this toll station"}, 401
+
+        # Query passes for the toll station
+        passes = Pass.query.filter(
+            and_(
+                Pass.toll_id == toll_station_id,
+                Pass.timestmp >= start_date,
+                Pass.timestmp <= end_date
+            )
+        ).order_by(Pass.timestmp).all()
+
+        # Format response data
+        pass_list = []
+        for idx, pass_entry in enumerate(passes, 1):
+            pass_data = {
+                "passIndex": idx,
+                "passID": str(pass_entry.pass_id),
+                "timestamp": pass_entry.timestmp.strftime("%Y-%m-%d %H:%M"),
+                "tagID": pass_entry.tag_ref,
+                "tagProvider": pass_entry.tag_operator_id,
+                "passType": "home" if pass_entry.tag_operator_id == toll.toll_operator_id else "visitor",
+                "passCharge": float(pass_entry.charge) if pass_entry.charge else 0.0
+            }
+            pass_list.append(pass_data)
+
+        response_data = {
+            "stationID": toll_station_id,
+            "stationOperator": toll.operator_name,
+            "requestTimestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
+            "periodFrom": start_date.strftime("%Y-%m-%d %H:%M"),
+            "periodTo": end_date.strftime("%Y-%m-%d %H:%M"),
+            "nPasses": len(pass_list),
+            "passList": pass_list
+        }
+
+        return response_data, 200 if pass_list else 204
+
+    except Exception as e:
+        return {"message": f"Internal server error: {str(e)}"}, 500
+    
+
+def pass_analysis(stationOpID, tagOpID, date_from, date_to, user_id=None, is_admin=False):
+    """
+    Service function to get pass analysis data between two operators.
+    Handles authorization and data retrieval.
+    """
+    try:
+        # Validate date format
+        try:
+            start_date = datetime.datetime.strptime(date_from, '%Y%m%d')
+            end_date = datetime.datetime.strptime(date_to, '%Y%m%d')
+            end_date = end_date.replace(hour=23, minute=59, second=59, microsecond=99)
+        except ValueError:
+            return {"message": "Invalid date format. Use YYYYMMDD"}, 400
+
+        # Check authorization if not admin
+        if not is_admin:
+            # Check if the user has access to either stationOpID or tagOpID
+            has_station_access = TollBelongsToOperator.query.filter_by(
+                user_id=user_id
+            ).join(Toll).filter(Toll.toll_operator_id == stationOpID).first()
+            # Assuming you have a TagHasOperator model for user-tagOp relationships
+            #has_tag_access = TagHasOperator.query.filter_by(
+            #    user_id=user_id
+            #).join(Tag).filter(Tag.tag_operator_id == tagOpID).first()
+
+            #if not has_station_access and not has_tag_access:
+            if not has_station_access:
+                return {"message": "Unauthorized access to this data"}, 401
+
+        # Query passes for the given operators and date range
+        passes = Pass.query.filter(
+            and_(
+                Pass.tag_operator_id == tagOpID,
+                Pass.timestmp >= start_date,
+                Pass.timestmp <= end_date
+            )
+        ).join(Toll).filter(Toll.toll_operator_id == stationOpID).order_by(Pass.timestmp).all()
+
+        # Format response data
+        pass_list = []
+        for idx, pass_entry in enumerate(passes, 1):
+            pass_data = {
+                "passIndex": idx,
+                "passID": str(pass_entry.pass_id),
+                "stationID": pass_entry.toll_id,  # Include stationID
+                "timestamp": pass_entry.timestmp.strftime("%Y-%m-%d %H:%M"),
+                "tagID": pass_entry.tag_ref,
+                "passCharge": float(pass_entry.charge) if pass_entry.charge else 0.0
+            }
+            pass_list.append(pass_data)
+
+        response_data = {
+            "stationOpID": stationOpID,
+            "tagOpID": tagOpID,
+            "requestTimestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
+            "periodFrom": start_date.strftime("%Y-%m-%d %H:%M"),
+            "periodTo": end_date.strftime("%Y-%m-%d %H:%M"),
+            "nPasses": len(pass_list),
+            "passList": pass_list
+        }
+
+        return response_data, 200 if pass_list else 204
+
+    except Exception as e:
+        return {"message": f"Internal server error: {str(e)}"}, 500    
+
+
+def passes_cost(tollOpID, tagOpID, date_from, date_to, user_id=None, is_admin=False):
+    """
+    Service function to calculate the cost of passes between two operators.
+    Handles authorization and data retrieval.
+    """
+    try:
+        # Validate date format
+        try:
+            start_date = datetime.datetime.strptime(date_from, '%Y%m%d')
+            end_date = datetime.datetime.strptime(date_to, '%Y%m%d')
+            end_date = end_date.replace(hour=23, minute=59, second=59, microsecond=99)
+        except ValueError:
+            return {"message": "Invalid date format. Use YYYYMMDD"}, 400
+
+        # Check authorization if not admin
+        if not is_admin:
+            # Check if the user has access to the toll operator's data
+            operator_toll = TollBelongsToOperator.query.filter_by(
+                user_id=user_id
+            ).join(Toll).filter(Toll.toll_operator_id == tollOpID).first()
+            if not operator_toll:
+                return {"message": "Unauthorized access to this toll operator's data"}, 401
+
+        # Calculate the total cost of passes for the given operators and date range
+        total_cost = db.session.query(
+            func.sum(Pass.charge).label('total_cost')
+        ).filter(
+            and_(
+                Pass.tag_operator_id == tagOpID,
+                Pass.timestmp >= start_date,
+                Pass.timestmp <= end_date
+            )
+        ).join(Toll).filter(Toll.toll_operator_id == tollOpID).scalar()
+
+        # If no passes found, total_cost will be None, set it to 0.0
+        total_cost = total_cost or 0.0
+
+        # Count the number of passes
+        n_passes = Pass.query.filter(
+            and_(
+                Pass.tag_operator_id == tagOpID,
+                Pass.timestmp >= start_date,
+                Pass.timestmp <= end_date
+            )
+        ).join(Toll).filter(Toll.toll_operator_id == tollOpID).count()
+
+        response_data = {
+            "tollOpID": tollOpID,
+            "tagOpID": tagOpID,
+            "requestTimestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
+            "periodFrom": start_date.strftime("%Y-%m-%d %H:%M"),
+            "periodTo": end_date.strftime("%Y-%m-%d %H:%M"),
+            "nPasses": n_passes,
+            "passesCost": float(total_cost)  # Convert Decimal to float
+        }
+
+        return response_data, 200
+
+    except Exception as e:
+        return {"message": f"Internal server error: {str(e)}"}, 500
