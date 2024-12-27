@@ -1,7 +1,7 @@
 #Εδω θα υλοποιήσουμε όλες τις συναρτήσεις που χρειάζονται τα endpoints για να λειτουργήσουν
 from flask import jsonify, request
 from app import db
-from app.models import User, Toll, Tag, Pass, Admin, TollBelongsToOperator
+from app.models import User, Toll, Tag, Pass, Admin, TollBelongsToOperator, TagHasOperator, Operator
 import traceback
 import jwt
 import datetime
@@ -9,6 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 import sqlalchemy
 import csv
 from sqlalchemy import and_
+import io
 
 
 # Secret key for encoding/decoding JWT tokens
@@ -281,68 +282,57 @@ def reset_passes(session=None):
         return {"status": "failed", "info": f"Unexpected error: {str(e)}"}
     
 
-def add_passes():
+def add_passes(file):
     """
-    Processes and inserts pass data from an uploaded CSV file.
-    Updates dependent collections and tables, such as tags.
+    Adds pass data from a CSV file, updating the database with tags and passes.
+
+    Args:
+        file (FileStorage): The uploaded CSV file.
+
+    Returns:
+        dict: A status object indicating success or failure.
     """
     try:
-        # Check if a file is included in the request
-        if 'file' not in request.files:
-            return {"status": "failed", "message": "No file part in the request"}
+        csv_data = csv.reader(file.stream.read().decode("utf-8").splitlines())
+        next(csv_data)  # Skip the header row
 
-        file = request.files['file']
-        if file.filename == '':
-            return {"status": "failed", "message": "No selected file"}
+        # === First Pass: Create Tags ===
+        for row in csv_data:
+            tag_ref = row[2]
+            tag_operator_id = row[3]
 
-        # Check if the file is a valid CSV
-        if not file.filename.endswith('.csv'):
-            return {"status": "failed", "message": "Invalid file type. Please upload a .csv file"}
+            # Insert tag if it doesn't exist
+            existing_tag = Tag.query.filter_by(tag_ref=tag_ref, tag_operator_id=tag_operator_id).first()
+            if not existing_tag:
+                tag = Tag(tag_ref=tag_ref, balance=0.00, tag_operator_id=tag_operator_id)
+                db.session.add(tag)
 
-        # Read the file contents
-        stream = io.StringIO(file.stream.read().decode('utf-8'))
-        reader = csv.DictReader(stream)
-
-        # Validate column names
-        expected_columns = {'timestamp', 'tollID', 'tagRef', 'tagHomeID', 'charge'}
-        if set(reader.fieldnames) != expected_columns:
-            return {"status": "failed", "message": "Invalid CSV format. Columns must match: timestamp, tollID, tagRef, tagHomeID, charge"}
-
-        # Insert data into the database
-        for row in reader:
-            try:
-                # Process each row of the CSV
-                pass_data = Pass(
-                    timestamp=row['timestamp'],
-                    toll_id=row['tollID'],
-                    tag_ref=row['tagRef'],
-                    tag_home_id=row['tagHomeID'],
-                    charge=float(row['charge'])
-                )
-                db.session.add(pass_data)
-
-                # Update dependent collections (e.g., Tag)
-                tag = Tag.query.filter_by(tag_ref=row['tagRef']).first()
-                if not tag:
-                    tag = Tag(
-                        tag_ref=row['tagRef'],
-                        tag_home_id=row['tagHomeID']
-                    )
-                    db.session.add(tag)
-
-            except sqlalchemy.exc.SQLAlchemyError as e:
-                db.session.rollback()
-                print(f"Database error processing row {row}: {str(e)}")
-            except Exception as e:
-                print(f"Unexpected error processing row {row}: {str(e)}")
-
-        # Commit all changes
+        # Commit tags before inserting passes
         db.session.commit()
-        return {"status": "OK", "message": "Passes data successfully updated"}
 
+        # Reset file stream and re-read data
+        file.stream.seek(0)
+        csv_data = csv.reader(file.stream.read().decode("utf-8").splitlines())
+        next(csv_data)  # Skip the header row again
+
+        # === Second Pass: Insert Passes ===
+        for row in csv_data:
+            pass_entry = Pass(
+                timestmp=row[0],
+                toll_id=row[1],
+                tag_ref=row[2],
+                tag_operator_id=row[3],
+                charge=row[4],
+            )
+            db.session.add(pass_entry)
+
+        return {"status": "OK", "info": "Pass data imported successfully!"}
+    except sqlalchemy.exc.SQLAlchemyError as e:
+        db.session.rollback()
+        return {"status": "failed", "info": f"Database error: {str(e)}"}
     except Exception as e:
-        traceback.print_exc()
-        return {"status": "failed", "error": str(e)}
+        db.session.rollback()
+        return {"status": "failed", "info": f"Unexpected error: {str(e)}"}
 
 
 def toll_station_passes(toll_station_id, date_from, date_to, user_id=None, is_admin=False):

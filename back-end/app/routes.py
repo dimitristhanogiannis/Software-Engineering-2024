@@ -1,17 +1,16 @@
 #Εδω θα ορίζουμε όλα τα endpoints
 
 from flask import jsonify, request, Response
-from flask_restful import Resource
+from flask_restful import Resource, reqparse
 from app import api
 from app import db
 from app.models import Admin, User 
-from app.services import login_service, logout_service, healthcheck_service, authenticate, reset_stations, reset_passes, toll_station_passes #, add_passes, toll_station_passes, pass_analysis, passes_cost, charges_by
+from app.services import login_service, logout_service, healthcheck_service, authenticate, reset_stations, reset_passes, toll_station_passes, add_passes#, pass_analysis, passes_cost, charges_by
 import traceback
+from werkzeug.datastructures import FileStorage
 import csv
 import io
 from flask import request
-
-
 
 # Συνάρτηση για τη μετατροπή σε CSV
 def convert_to_csv(data):
@@ -25,8 +24,6 @@ def convert_to_csv(data):
     return ""
 
 # Base URL: https://localhost:9115/api
-
-
 
 class Login(Resource):
     def post(self):
@@ -166,23 +163,39 @@ class ResetPasses(Resource):
         finally:
             db.session.close()  # Close the session
 
-# Endpoint για προσθήκη διελεύσεων
 class AddPasses(Resource):
     def post(self):
         try:
-            status = add_passes()
+            # Authenticate and check admin
+            auth_response = authenticate()
+            if isinstance(auth_response, tuple):
+                return auth_response
+            user_id = auth_response.get("user_id")
+            user = User.query.get(user_id)
+            if not user or not user.admin:
+                return {"status": "failed", "info": "Unauthorized access"}, 401
 
-            if status['status'] == 'OK':
-                return jsonify(status), 200
-            else:
-                return jsonify(status), 400
+            # Parse the incoming CSV file
+            parser = reqparse.RequestParser()
+            parser.add_argument(
+                "file",
+                type=FileStorage,
+                location="files",
+                required=True,
+                help="CSV file containing pass data is required.",
+            )
+            args = parser.parse_args()
+            file = args["file"]
+
+            # Process the file
+            result = add_passes(file)
+            db.session.commit()
+            return result, 200
         except Exception as e:
-            traceback.print_exc()
-            return {
-                'message': 'An error occurred', 
-                'error': str(e),
-                'detailed_error': traceback.format_exc()
-            }, 500
+            db.session.rollback()
+            return {"status": "failed", "info": f"Unexpected error: {str(e)}"}, 500
+        finally:
+            db.session.close()
 
 # Διαχείριση διελεύσεων για συγκεκριμένο σταθμό
 class TollStationPasses(Resource):
