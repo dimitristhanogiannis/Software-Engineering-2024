@@ -5,7 +5,7 @@ from flask_restful import Resource
 from app import api
 from app import db
 from app.models import Admin, User 
-from app.services import login_service, logout_service, healthcheck_service, authenticate, reset_stations, reset_passes, toll_station_passes #, add_passes, toll_station_passes, pass_analysis, passes_cost, charges_by
+from app.services import login_service, logout_service, healthcheck_service, authenticate, reset_stations, reset_passes, toll_station_passes, pass_analysis#, add_passes,  passes_cost, charges_by
 import traceback
 import csv
 import io
@@ -239,21 +239,50 @@ class TollStationPasses(Resource):
 class PassAnalysis(Resource):
     def get(self, stationOpID, tagOpID, date_from, date_to):
         try:
-            format_param = request.args.get('format', default='json')
-            result = pass_analysis(stationOpID, tagOpID, date_from, date_to)
+            # Authenticate request
+            auth_response = authenticate()
+            if isinstance(auth_response, tuple):
+                return auth_response
 
-            if format_param == 'csv':
-                csv_data = convert_to_csv(result)
-                return Response(csv_data, mimetype='text/csv')
+            # Get user info
+            user_id = auth_response.get("user_id")
+            user = User.query.get(user_id)
+            if not user:
+                return {"message": "User not found"}, 401
+
+            # Get data from service
+            response_data, status_code = pass_analysis(
+                stationOpID,
+                tagOpID,
+                date_from,
+                date_to,
+                user_id=user_id,
+                is_admin=bool(user.admin)
+            )
+
+            # If error response, return it
+            if status_code >= 400:
+                return response_data, status_code
+
+            # Check format parameter (default to JSON)
+            format_type = request.args.get('format', 'json').lower()
+
+            if format_type == 'csv':
+                # Convert to CSV
+                if status_code == 204:
+                    return '', 204
+
+                csv_data = convert_to_csv(response_data['passList'])
+                return Response(
+                    csv_data,
+                    mimetype='text/csv',
+                    headers={'Content-Disposition': f'attachment;filename=passanalysis_{stationOpID}_{tagOpID}.csv'}
+                )
             else:
-                return jsonify(result), 200
+                return response_data, status_code
+
         except Exception as e:
-            traceback.print_exc()
-            return {
-                'message': 'An error occurred', 
-                'error': str(e),
-                'detailed_error': traceback.format_exc()
-            }, 500
+            return {"message": f"Unexpected error: {str(e)}"}, 500
 
 # Κόστος διελεύσεων για συγκεκριμένο operator
 class PassesCost(Resource):
