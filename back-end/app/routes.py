@@ -14,36 +14,59 @@ from flask import request
 from io import StringIO
 
 # Συνάρτηση για τη μετατροπή σε CSV
+import csv
+from io import StringIO
+
 def convert_to_csv(data, extra_data=None):
     """
     Μετατρέπει τα δεδομένα σε CSV, συμπεριλαμβανομένων των επιπλέον πληροφοριών.
     """
     output = StringIO()
     writer = csv.writer(output)
-    
-    if extra_data:  # Check if extra_data is provided
-        # Γράψτε την επικεφαλίδα με επιπλέον πεδία
-        header = list(extra_data.keys()) + list(data[0].keys()) if data else list(extra_data.keys())
-        writer.writerow(header)
 
-        # Γράψτε τα δεδομένα με επιπλέον πεδία
-        if data:
-            for item in data:
-                row = list(extra_data.values()) + list(item.values())
+    if extra_data:
+        # If vOpList exists, it's a nested list
+        if 'vOpList' in extra_data:
+            # Write the header with extra fields + vOpList fields
+            header = list(extra_data.keys())[:-1] + list(extra_data['vOpList'][0].keys()) if extra_data['vOpList'] else list(extra_data.keys())[:-1]
+            writer.writerow(header)
+
+            # Write the data with extra fields + vOpList fields
+            for item in extra_data['vOpList']:
+                row = list(extra_data.values())[:-1] + list(item.values())
                 writer.writerow(row)
+        elif 'passList' in extra_data:
+            header = list(extra_data.keys())[:-1] + list(extra_data['passList'][0].keys()) if extra_data['passList'] else list(extra_data.keys())[:-1]
+            writer.writerow(header)
+
+            # Write the data with extra fields + vOpList fields
+            for item in extra_data['passList']:
+                row = list(extra_data.values())[:-1] + list(item.values())
+                writer.writerow(row)
+                    
         else:
-            writer.writerow(list(extra_data.values()))
+            # If not vOpList, treat it as a regular list of dictionaries
+            header = list(extra_data.keys()) + list(data[0].keys()) if data else list(extra_data.keys())
+            writer.writerow(header)
+
+            if data:
+                for item in data:
+                    row = list(extra_data.values()) + list(item.values())
+                    writer.writerow(row)
+            else:
+                writer.writerow(list(extra_data.values()))
     else:
-        # Γράψτε την επικεφαλίδα μόνο για τη λίστα
+        # Write the header only for the list
         header = list(data[0].keys()) if data else []
         writer.writerow(header)
 
-        # Γράψτε τα δεδομένα μόνο για τη λίστα
+        # Write the data only for the list
         for item in data:
             writer.writerow(list(item.values()))
 
     output.seek(0)
     return output.getvalue().encode('utf-8')
+
 
 # Base URL: https://localhost:9115/api
 
@@ -256,7 +279,7 @@ class TollStationPasses(Resource):
                 if status_code == 204:
                     return '', 204
                     
-                csv_data = convert_to_csv(response_data['passList'])
+                csv_data = convert_to_csv(response_data['passList'], response_data)
                 return Response(
                     csv_data,
                     mimetype='text/csv',
