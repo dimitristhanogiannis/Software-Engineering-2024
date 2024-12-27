@@ -2,17 +2,21 @@ import click
 import requests
 import json
 
-BASE_URL = "https://localhost:9115/api"
+BASE_URL = "http://localhost:9115/api"
 TOKEN = None  # Global token for authentication
 
 
 def authenticated_request(endpoint, method="GET", data=None, files=None):
     """Send an authenticated HTTP request."""
     global TOKEN
-    headers = {"X-OBSERVATORY-AUTH": TOKEN} if TOKEN else {}
+    if not TOKEN:
+        click.echo("Error: You are not logged in. Please log in first.")
+        return None
+    headers = {"X-OBSERVATORY-AUTH": TOKEN}
     url = f"{BASE_URL}/{endpoint}"
     response = requests.request(method, url, headers=headers, json=data, files=files)
     return response
+
 
 
 @click.group()
