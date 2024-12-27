@@ -1,16 +1,38 @@
 import click
 import requests
 import json
+import os
 
 BASE_URL = "http://localhost:9115/api"
-
+TOKEN_FILE = os.path.join(os.path.expanduser("~"), ".toll_cli_token")
 
 class Session:
     def __init__(self):
-        self.token = None
+        self.token = self._load_token()
+
+    def _load_token(self):
+        """Load token from file if it exists"""
+        try:
+            if os.path.exists(TOKEN_FILE):
+                with open(TOKEN_FILE, 'r') as f:
+                    token = f.read().strip()
+                    return token
+        except Exception as e:
+            pass
+        return None
 
     def set_token(self, token):
+        """Save token to file"""
         self.token = token
+        try:
+            if token is None:
+                if os.path.exists(TOKEN_FILE):
+                    os.remove(TOKEN_FILE)
+            else:
+                with open(TOKEN_FILE, 'w') as f:
+                    f.write(token)
+        except Exception as e:
+            pass
 
     def get_token(self):
         return self.token
@@ -24,7 +46,6 @@ session = Session()
 @click.pass_context
 def cli(ctx):
     """CLI for Toll Interoperability System."""
-    # Ensure ctx.obj is created and contains the session
     if ctx.obj is None:
         ctx.obj = session
 
@@ -59,14 +80,18 @@ def login(ctx, username, password):
     url = f"{BASE_URL}/login"
     data = {"username": username, "password": password}
     headers = {"Content-Type": "application/x-www-form-urlencoded"}
-    response = requests.post(url, data=data, headers=headers)
-
-    if response.status_code == 200:
-        token = response.json().get("token")
-        ctx.obj.set_token(token)
-        click.echo(f"Login successful. Token: {token}")
-    else:
-        click.echo(f"Login failed: {response.status_code}, {response.text}")
+    
+    try:
+        response = requests.post(url, data=data, headers=headers)
+        
+        if response.status_code == 200:
+            token = response.json().get("token")
+            ctx.obj.set_token(token)
+            click.echo("Login successful. Token saved.")
+        else:
+            click.echo(f"Login failed: {response.status_code}, {response.text}")
+    except requests.RequestException as e:
+        click.echo(f"Login request failed: {str(e)}")
 
 
 @click.command()
@@ -98,6 +123,7 @@ def healthcheck(ctx):
         click.echo(json.dumps(response.json(), indent=4))
     elif response:
         click.echo(f"Healthcheck failed: {response.status_code}, {response.text}")
+
 
 
 @click.command()
