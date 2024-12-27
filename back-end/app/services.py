@@ -4,7 +4,7 @@ from app import db
 from app.models import User, Toll, Tag, Pass, Admin, TollBelongsToOperator
 import traceback
 import jwt
-from datetime import datetime
+import datetime
 from sqlalchemy.exc import SQLAlchemyError
 import sqlalchemy
 import csv
@@ -284,90 +284,67 @@ def reset_passes(session=None):
 
 
 
-def toll_station_passes(station_id, date_from, date_to, operator_id=None, is_admin=False):
+def toll_station_passes(toll_station_id, date_from, date_to, user_id=None, is_admin=False):
     """
-    Get passes for a specific toll station within a date range.
-    
-    Args:
-        station_id (str): The ID of the toll station
-        date_from (str): Start date in format YYYYMMDD
-        date_to (str): End date in format YYYYMMDD
-        operator_id (Operator): The operator object of the requesting user (None if admin)
-        is_admin (bool): Whether the requesting user is an admin
-        
-    Returns:
-        dict: Pass information including station details and list of passes
-        tuple: Error message and status code in case of failure
+    Service function to get passes for a specific toll station within a date range.
+    Handles authorization and data retrieval.
     """
     try:
         # Validate date format
         try:
             start_date = datetime.strptime(date_from, '%Y%m%d')
-            end_date = datetime.strptime(date_to, '%Y%m%d').replace(hour=23, minute=59, second=59)
+            end_date = datetime.strptime(date_to, '%Y%m%d')
         except ValueError:
             return {"message": "Invalid date format. Use YYYYMMDD"}, 400
-            
-        # Get toll station details
-        station = Toll.query.filter_by(toll_id=station_id).first()
-        if not station:
-            return {"message": "Toll station not found"}, 400
-            
-        # Authorization check
+
+        # Check if toll exists
+        toll = Toll.query.get(toll_station_id)
+        if not toll:
+            return {"message": "Toll station not found"}, 404
+
+        # Check authorization if not admin
         if not is_admin:
-            if not operator_id:
-                return {"message": "Unauthorized access"}, 401
-            
-            # Check if operator owns this station
-            if operator_id.operator_id != station.toll_operator_id:
-                return {"message": "Unauthorized access to this station's data"}, 401
+            operator_toll = TollBelongsToOperator.query.filter_by(
+                toll_id=toll_station_id,
+                user_id=user_id
+            ).first()
+            if not operator_toll:
+                return {"message": "Unauthorized access to this toll station"}, 401
 
-        # Query passes for the station within date range
-        query = db.session.query(Pass, Tag)\
-            .join(Tag, Pass.tag_ref == Tag.tag_ref)\
-            .filter(
-                and_(
-                    Pass.toll_id == station_id,
-                    Pass.timestmp >= start_date,
-                    Pass.timestmp <= end_date
-                )
-            ).order_by(Pass.timestmp.asc())
+        # Query passes for the toll station
+        passes = Pass.query.filter(
+            and_(
+                Pass.toll_id == toll_station_id,
+                Pass.timestmp >= start_date,
+                Pass.timestmp <= end_date
+            )
+        ).order_by(Pass.timestmp).all()
 
-        passes = query.all()
-        
-        if not passes:
-            return None  # Will be handled as 204 No Content by the route
-
-        # Build response
+        # Format response data
         pass_list = []
-        for idx, (pass_record, tag) in enumerate(passes, 1):
-            # Determine if it's a home or visitor pass
-            pass_type = "home" if pass_record.tag_operator_id == station.toll_operator_id else "visitor"
-            
-            pass_list.append({
+        for idx, pass_entry in enumerate(passes, 1):
+            pass_data = {
                 "passIndex": idx,
-                "passID": str(pass_record.pass_id),
-                "timestamp": pass_record.timestmp.strftime("%Y-%m-%d %H:%M"),
-                "tagID": pass_record.tag_ref,
-                "tagProvider": pass_record.tag_operator_id,
-                "passType": pass_type,
-                "passCharge": float(pass_record.charge) if pass_record.charge else 0.0
-            })
+                "passID": str(pass_entry.pass_id),
+                "timestamp": pass_entry.timestmp.strftime("%Y-%m-%d %H:%M"),
+                "tagID": pass_entry.tag_ref,
+                "tagProvider": pass_entry.tag_operator_id,
+                "passType": "home" if pass_entry.tag_operator_id == toll.toll_operator_id else "visitor",
+                "passCharge": float(pass_entry.charge) if pass_entry.charge else 0.0
+            }
+            pass_list.append(pass_data)
 
-        response = {
-            "stationID": station_id,
-            "stationOperator": station.toll_operator_id,
+        response_data = {
+            "stationID": toll_station_id,
+            "stationOperator": toll.operator_name,
             "requestTimestamp": datetime.now().strftime("%Y-%m-%d %H:%M"),
             "periodFrom": start_date.strftime("%Y-%m-%d %H:%M"),
             "periodTo": end_date.strftime("%Y-%m-%d %H:%M"),
             "nPasses": len(pass_list),
             "passList": pass_list
         }
-        
-        return response
+
+        return response_data, 200 if pass_list else 204
 
     except Exception as e:
-        return {"message": f"An error occurred: {str(e)}"}, 500
-
-    
-
-
+        return {"message": f"Internal server error: {str(e)}"}, 500

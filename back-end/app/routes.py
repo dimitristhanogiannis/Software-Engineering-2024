@@ -187,78 +187,51 @@ class AddPasses(Resource):
 # Διαχείριση διελεύσεων για συγκεκριμένο σταθμό
 class TollStationPasses(Resource):
     def get(self, tollStationID, date_from, date_to):
-        """
-        GET endpoint for retrieving passes for a specific toll station.
-        Requires authentication and proper authorization.
-        
-        Args:
-            tollStationID (str): ID of the toll station
-            date_from (str): Start date in YYYYMMDD format
-            date_to (str): End date in YYYYMMDD format
-            
-        Returns:
-            Response object with pass data in requested format (JSON/CSV)
-        """
         try:
-            # Step 1: Authenticate the user
+            # Authenticate request
             auth_response = authenticate()
             if isinstance(auth_response, tuple):
                 return auth_response
-            
-            # Step 2: Retrieve user and verify permissions
+
+            # Get user info
             user_id = auth_response.get("user_id")
             user = User.query.get(user_id)
+            
             if not user:
                 return {"message": "User not found"}, 401
-            
-            # Check if user is admin or operator
-            is_admin = bool(user.admin)
-            operator = user.operator  # Get operator relationship
 
-            # Step 3: Validate input parameters
-            if not all([tollStationID, date_from, date_to]):
-                return {"message": "Missing required parameters"}, 400
-
-            # Step 4: Get the pass data
-            result = toll_station_passes(
-                station_id=tollStationID,
-                date_from=date_from,
-                date_to=date_to,
-                operator_id=operator,
-                is_admin=is_admin
+            # Get data from service
+            response_data, status_code = toll_station_passes(
+                tollStationID,
+                date_from,
+                date_to,
+                user_id=user_id,
+                is_admin=bool(user.admin)
             )
-            
-            # Handle error responses from service
-            if isinstance(result, tuple):
-                return result
-            
-            # Handle no content case
-            if result is None:
-                return {}, 204
-            
-            # Step 5: Format response according to request
-            format_param = request.args.get('format', default='json')
-            
-            if format_param.lower() == 'csv':
-                if not result.get('passList'):
-                    return "", 204
-                csv_data = convert_to_csv(result['passList'])
+
+            # If error response, return it
+            if status_code >= 400:
+                return response_data, status_code
+
+            # Check format parameter (default to JSON)
+            format_type = request.args.get('format', 'json').lower()
+
+            if format_type == 'csv':
+                # Convert to CSV
+                if status_code == 204:
+                    return '', 204
+                    
+                csv_data = convert_to_csv(response_data['passList'])
                 return Response(
                     csv_data,
                     mimetype='text/csv',
-                    headers={
-                        "Content-Disposition": f"attachment; filename=passes_{tollStationID}_{date_from}_{date_to}.csv"
-                    }
+                    headers={'Content-Disposition': f'attachment;filename=passes_{tollStationID}.csv'}
                 )
-            
-            return jsonify(result), 200
+            else:
+                return response_data, status_code
 
         except Exception as e:
-            traceback.print_exc()
-            return {
-                "message": "An internal server error occurred",
-                "error": str(e)
-            }, 500
+            return {"message": f"Unexpected error: {str(e)}"}, 500
 
 
 
