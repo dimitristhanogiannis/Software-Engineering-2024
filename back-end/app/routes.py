@@ -5,11 +5,12 @@ from flask_restful import Resource
 from app import api
 from app import db
 from app.models import Admin, User 
-from app.services import login_service, logout_service, healthcheck_service, authenticate, reset_stations, reset_passes #, add_passes, toll_station_passes, pass_analysis, passes_cost, charges_by
+from app.services import login_service, logout_service, healthcheck_service, authenticate, reset_stations, reset_passes, toll_station_passes #, add_passes, toll_station_passes, pass_analysis, passes_cost, charges_by
 import traceback
 import csv
 import io
 from flask import request
+
 
 
 # Συνάρτηση για τη μετατροπή σε CSV
@@ -186,22 +187,80 @@ class AddPasses(Resource):
 # Διαχείριση διελεύσεων για συγκεκριμένο σταθμό
 class TollStationPasses(Resource):
     def get(self, tollStationID, date_from, date_to):
-        try:
-            format_param = request.args.get('format', default='json')
-            result = toll_station_passes(tollStationID, date_from, date_to)
+        """
+        GET endpoint for retrieving passes for a specific toll station.
+        Requires authentication and proper authorization.
+        
+        Args:
+            tollStationID (str): ID of the toll station
+            date_from (str): Start date in YYYYMMDD format
+            date_to (str): End date in YYYYMMDD format
             
-            if format_param == 'csv':
-                csv_data = convert_to_csv(result)
-                return Response(csv_data, mimetype='text/csv')
-            else:
-                return jsonify(result), 200
+        Returns:
+            Response object with pass data in requested format (JSON/CSV)
+        """
+        try:
+            # Step 1: Authenticate the user
+            auth_response = authenticate()
+            if isinstance(auth_response, tuple):
+                return auth_response
+            
+            # Step 2: Retrieve user and verify permissions
+            user_id = auth_response.get("user_id")
+            user = User.query.get(user_id)
+            if not user:
+                return {"message": "User not found"}, 401
+            
+            # Check if user is admin or operator
+            is_admin = bool(user.admin)
+            operator = user.operator  # Get operator relationship
+
+            # Step 3: Validate input parameters
+            if not all([tollStationID, date_from, date_to]):
+                return {"message": "Missing required parameters"}, 400
+
+            # Step 4: Get the pass data
+            result = toll_station_passes(
+                station_id=tollStationID,
+                date_from=date_from,
+                date_to=date_to,
+                operator_id=operator,
+                is_admin=is_admin
+            )
+            
+            # Handle error responses from service
+            if isinstance(result, tuple):
+                return result
+            
+            # Handle no content case
+            if result is None:
+                return {}, 204
+            
+            # Step 5: Format response according to request
+            format_param = request.args.get('format', default='json')
+            
+            if format_param.lower() == 'csv':
+                if not result.get('passList'):
+                    return "", 204
+                csv_data = convert_to_csv(result['passList'])
+                return Response(
+                    csv_data,
+                    mimetype='text/csv',
+                    headers={
+                        "Content-Disposition": f"attachment; filename=passes_{tollStationID}_{date_from}_{date_to}.csv"
+                    }
+                )
+            
+            return jsonify(result), 200
+
         except Exception as e:
             traceback.print_exc()
             return {
-                'message': 'An error occurred', 
-                'error': str(e),
-                'detailed_error': traceback.format_exc()
+                "message": "An internal server error occurred",
+                "error": str(e)
             }, 500
+
+
 
 # Ανάλυση διελεύσεων μεταξύ operators
 class PassAnalysis(Resource):
