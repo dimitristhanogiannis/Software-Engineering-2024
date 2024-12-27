@@ -292,8 +292,8 @@ def toll_station_passes(toll_station_id, date_from, date_to, user_id=None, is_ad
     try:
         # Validate date format
         try:
-            start_date = datetime.strptime(date_from, '%Y%m%d')
-            end_date = datetime.strptime(date_to, '%Y%m%d')
+            start_date = datetime.datetime.strptime(date_from, '%Y%m%d')
+            end_date = datetime.datetime.strptime(date_to, '%Y%m%d')
         except ValueError:
             return {"message": "Invalid date format. Use YYYYMMDD"}, 400
 
@@ -337,7 +337,7 @@ def toll_station_passes(toll_station_id, date_from, date_to, user_id=None, is_ad
         response_data = {
             "stationID": toll_station_id,
             "stationOperator": toll.operator_name,
-            "requestTimestamp": datetime.now().strftime("%Y-%m-%d %H:%M"),
+            "requestTimestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
             "periodFrom": start_date.strftime("%Y-%m-%d %H:%M"),
             "periodTo": end_date.strftime("%Y-%m-%d %H:%M"),
             "nPasses": len(pass_list),
