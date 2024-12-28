@@ -1,16 +1,14 @@
 #Εδω θα υλοποιήσουμε όλες τις συναρτήσεις που χρειάζονται τα endpoints για να λειτουργήσουν
 from flask import jsonify, request
 from app import db
-from app.models import User, Toll, Tag, Pass, Admin, TollBelongsToOperator, TagHasOperator, Operator, OperatorDelinquency
+from app.models import User, Toll, Tag, Pass, Admin, TollBelongsToOperator, Operator, OperatorDelinquency
 import traceback
 import jwt
 import datetime
-from sqlalchemy.exc import SQLAlchemyError, IntegrityError
+from sqlalchemy.exc import SQLAlchemyError
 import sqlalchemy
 import csv
 from sqlalchemy import and_, func
-import io
-import os
 
 
 # Secret key for encoding/decoding JWT tokens
@@ -583,9 +581,6 @@ def passes_cost(tollOpID, tagOpID, date_from, date_to, user_id=None, is_admin=Fa
 
     except Exception as e:
         return {"message": f"Internal server error: {str(e)}"}, 500
-    
-
-    
 
 
 def charges_by(tollOpID, date_from, date_to, user_id=None, is_admin=False):
