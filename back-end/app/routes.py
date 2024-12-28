@@ -5,7 +5,7 @@ from flask_restful import Resource, reqparse
 from app import api
 from app import db
 from app.models import Admin, User 
-from app.services import login_service, logout_service, healthcheck_service, authenticate, reset_stations, reset_passes, toll_station_passes, pass_analysis, passes_cost, add_passes, charges_by, settle_debts
+from app.services import login_service, logout_service, healthcheck_service, authenticate, reset_stations, reset_passes, toll_station_passes, pass_analysis, passes_cost, add_passes, charges_by, owedby_service, settledebts_service
 import traceback
 from werkzeug.datastructures import FileStorage
 import csv
@@ -13,14 +13,19 @@ import io
 import os
 from flask import request
 from io import StringIO
+import datetime
+import logging
+
 
 # Συνάρτηση για τη μετατροπή σε CSV
 import csv
 from io import StringIO
 
+
 def convert_to_csv(data, extra_data=None):
     """
-    Μετατρέπει τα δεδομένα σε CSV, συμπεριλαμβανομένων των επιπλέον πληροφοριών.
+    Converts data to CSV, including extra information.
+    Handles cases where 'data' is an empty list.
     """
     output = StringIO()
     writer = csv.writer(output)
@@ -44,10 +49,9 @@ def convert_to_csv(data, extra_data=None):
             for item in extra_data['passList']:
                 row = list(extra_data.values())[:-1] + list(item.values())
                 writer.writerow(row)
-                    
         else:
             # If not vOpList, treat it as a regular list of dictionaries
-            header = list(extra_data.keys()) + list(data[0].keys()) if data else list(extra_data.keys())
+            header = list(extra_data.keys()) 
             writer.writerow(header)
 
             if data:
@@ -55,7 +59,7 @@ def convert_to_csv(data, extra_data=None):
                     row = list(extra_data.values()) + list(item.values())
                     writer.writerow(row)
             else:
-                writer.writerow(list(extra_data.values()))
+                writer.writerow(list(extra_data.values()))  # Write extra_data as a single row
     else:
         # Write the header only for the list
         header = list(data[0].keys()) if data else []
@@ -489,6 +493,143 @@ class ChargesBy(Resource):
 
         except Exception as e:
             return {"message": f"Unexpected error: {str(e)}"}, 500
+<<<<<<< HEAD
+=======
+        
+
+
+class OwedBy(Resource):
+    def get(self, tagOpID, date_from, date_to):
+        """
+        GET endpoint to retrieve amounts owed by a tag operator to other operators.
+        """
+        try:
+            # Authenticate request
+            auth_response = authenticate()
+            if isinstance(auth_response, tuple):
+                return auth_response
+
+            # Get user info
+            user_id = auth_response.get("user_id")
+            user = User.query.get(user_id)
+            if not user:
+                return {"message": "User not found"}, 401
+
+            # Get data from service
+            response_data, status_code = owedby_service(
+                tagOpID,
+                date_from,
+                date_to,
+                user_id=user_id,
+                is_admin=bool(user.admin)
+            )
+
+            # If error response, return it
+            if status_code >= 400:
+                return response_data, status_code
+
+            # Check format parameter (default to JSON)
+            format_type = request.args.get('format', 'json').lower()
+
+            if format_type == 'csv':
+                # Convert to CSV
+                if not response_data.get('tOpList'):  # Check if tOpList is empty
+                    return '', 204
+
+                # Use your provided convert_to_csv function
+                csv_data = convert_to_csv(
+                    response_data['tOpList'],  # Data list (tOpList)
+                    extra_data={
+                        "tagOpID": response_data["tagOpID"],
+                        "requestTimestamp": response_data["requestTimestamp"],
+                        "periodFrom": response_data["periodFrom"],
+                        "periodTo": response_data["periodTo"]
+                    }  # Additional metadata
+                )
+                return Response(
+                    csv_data,
+                    mimetype='text/csv',
+                    headers={'Content-Disposition': f'attachment;filename=owedby_{tagOpID}.csv'}
+                )
+            else:
+                return response_data, status_code
+
+        except Exception as e:
+            return {"message": f"Unexpected error: {str(e)}"}, 500
+>>>>>>> ba71142954e7f1fe033d1c02f023f4a9c4f3379d
+
+
+class SettleDebts(Resource):
+    def post(self, TagOpID, tollOpID, date_from, date_to):
+        """
+        POST endpoint to settle debts between a tag operator and a 
+        specific toll operator in a date range.
+        """
+        try:
+            # Authenticate request
+            auth_response = authenticate()
+            if isinstance(auth_response, tuple):
+                return auth_response
+
+            # Get user info
+            user_id = auth_response.get("user_id")
+            user = User.query.get(user_id)
+            if not user:
+                return {"message": "User not found"}, 401
+
+            # Call the service function to settle debts
+            response_data, status_code = settledebts_service(
+                TagOpID,
+                tollOpID,
+                date_from,
+                date_to,
+                user_id=user_id,
+                is_admin=bool(user.admin)
+            )
+
+            if status_code >= 400:
+                return response_data, status_code
+
+            # Handle the optional format parameter (CSV or JSON)
+            format_type = request.args.get('format', 'json').lower()
+
+            # Check if there are deleted rows
+            if response_data['deleted_rows'] == 0:
+                # If no rows were deleted, return 204 No Content
+                return '', 204
+
+            if format_type == 'csv':
+                # Prepare the CSV data for response (with headers)
+                csv_data = convert_to_csv(
+                    data=[],  # Empty list since we're just confirming the debt settlement
+                    extra_data={
+                        "tagOpID": response_data['tagOpID'],
+                        "tollOpID": response_data['tollOpID'],
+                        "date_from": response_data['date_from'],
+                        "date_to": response_data['date_to'],
+                        "deleted_rows": response_data['deleted_rows']
+                    }
+                )
+                return Response(
+                    csv_data,
+                    mimetype='text/csv',
+                    headers={'Content-Disposition': f'attachment;filename=settle_debts_{TagOpID}_{tollOpID}.csv'}
+                )
+            else:
+                # Return the response data in JSON format
+                return response_data, status_code
+
+        except Exception as e:
+            # Log the error for debugging purposes
+            logging.error(f"Error occurred: {str(e)}", exc_info=True)
+
+            # Return a more descriptive error message
+            return {"message": f"Unexpected error: {str(e)}"}, 500
+
+
+
+
+
 
 # Προσθήκη των νέων endpoints στην εφαρμογή Flask
 
@@ -502,4 +643,6 @@ api.add_resource(TollStationPasses, "/api/tollStationPasses/<string:tollStationI
 api.add_resource(PassAnalysis, "/api/passAnalysis/<string:stationOpID>/<string:tagOpID>/<string:date_from>/<string:date_to>")
 api.add_resource(PassesCost, "/api/passesCost/<string:tollOpID>/<string:tagOpID>/<string:date_from>/<string:date_to>")
 api.add_resource(ChargesBy, "/api/chargesBy/<string:tollOpID>/<string:date_from>/<string:date_to>")
+api.add_resource(OwedBy, "/api/owedBy/<string:tagOpID>/<string:date_from>/<string:date_to>")
 api.add_resource(SettleDebts, "/api/settleDebts/<string:TagOpID>/<string:tollOpID>/<string:date_from>/<string:date_to>")
+

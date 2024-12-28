@@ -105,13 +105,14 @@ class Pass(db.Model):
 # Operator Delinquency Table
 class OperatorDelinquency(db.Model):
     __tablename__ = 'operator_delinquency'
-    debtor_user_id = db.Column(db.Integer, db.ForeignKey('operator.user_id'), primary_key=True)
-    creditor_user_id = db.Column(db.Integer, db.ForeignKey('operator.user_id'), primary_key=True)
+    debtor_id = db.Column(db.String(4), primary_key=True)  # Matches the table column name
+    creditor_id = db.Column(db.String(4), primary_key=True)  # Matches the table column name
     debt = db.Column(db.Numeric(10, 2), nullable=False)
-    day = db.Column(db.DateTime, nullable=False)
+    day = db.Column(db.DateTime, primary_key=True)  # Matches the composite primary key
 
     def __repr__(self):
-        return f'<OperatorDelinquency {self.debtor_user_id} -> {self.creditor_user_id}>'
+        return f'<OperatorDelinquency {self.debtor_id} -> {self.creditor_id}>'
+
 
 # Tag-Operator Relationship Table
 class TagHasOperator(db.Model):
