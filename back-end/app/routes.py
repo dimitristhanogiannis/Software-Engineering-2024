@@ -5,7 +5,7 @@ from flask_restful import Resource, reqparse
 from app import api
 from app import db
 from app.models import Admin, User 
-from app.services import login_service, logout_service, healthcheck_service, authenticate, reset_stations, reset_passes, toll_station_passes, pass_analysis, passes_cost, add_passes, charges_by
+from app.services import login_service, logout_service, healthcheck_service, authenticate, reset_stations, reset_passes, toll_station_passes, pass_analysis, passes_cost, add_passes, charges_by, owedby_service
 import traceback
 from werkzeug.datastructures import FileStorage
 import csv
@@ -489,6 +489,69 @@ class ChargesBy(Resource):
 
         except Exception as e:
             return {"message": f"Unexpected error: {str(e)}"}, 500
+        
+
+
+class OwedBy(Resource):
+    def get(self, tagOpID, date_from, date_to):
+        """
+        GET endpoint to retrieve amounts owed by a tag operator to other operators.
+        
+        Args:
+            tagOpID (str): The operator ID whose debts we want to check
+            date_from (str): Start date in YYYYMMDD format
+            date_to (str): End date in YYYYMMDD format
+            
+        Returns:
+            JSON response with operator debts or error message
+        """
+        try:
+            # Authenticate request
+            auth_response = authenticate()
+            if isinstance(auth_response, tuple):
+                return auth_response
+
+            # Get user info
+            user_id = auth_response.get("user_id")
+            user = User.query.get(user_id)
+            if not user:
+                return {"message": "User not found"}, 401
+
+            # Get data from service
+            response_data, status_code = owedby_service(
+                tagOpID,
+                date_from,
+                date_to,
+                user_id=user_id,
+                is_admin=bool(user.admin)
+            )
+
+            # If error response, return it
+            if status_code >= 400:
+                return response_data, status_code
+
+            # Check format parameter (default to JSON)
+            format_type = request.args.get('format', 'json').lower()
+
+            if format_type == 'csv':
+                # Convert to CSV
+                if not response_data.get('tOpList'):
+                    return '', 204
+
+                csv_data = convert_to_csv(response_data['tOpList'], response_data)
+                return Response(
+                    csv_data,
+                    mimetype='text/csv',
+                    headers={'Content-Disposition': f'attachment;filename=owedby_{tagOpID}.csv'}
+                )
+            else:
+                return response_data, status_code
+
+        except Exception as e:
+            return {"message": f"Unexpected error: {str(e)}"}, 500
+
+
+
 
 # Προσθήκη των νέων endpoints στην εφαρμογή Flask
 
@@ -502,3 +565,4 @@ api.add_resource(TollStationPasses, "/api/tollStationPasses/<string:tollStationI
 api.add_resource(PassAnalysis, "/api/passAnalysis/<string:stationOpID>/<string:tagOpID>/<string:date_from>/<string:date_to>")
 api.add_resource(PassesCost, "/api/passesCost/<string:tollOpID>/<string:tagOpID>/<string:date_from>/<string:date_to>")
 api.add_resource(ChargesBy, "/api/chargesBy/<string:tollOpID>/<string:date_from>/<string:date_to>")
+api.add_resource(OwedBy, "/api/owedBy/<string:tagOpID>/<string:date_from>/<string:date_to>")

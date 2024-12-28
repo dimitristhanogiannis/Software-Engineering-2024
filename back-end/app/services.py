@@ -675,3 +675,76 @@ def charges_by(tollOpID, date_from, date_to, user_id=None, is_admin=False):
 
     except Exception as e:
         return {"message": f"Internal server error: {str(e)}"}, 500
+    
+
+
+
+def owedby_service(tagOpID, date_from, date_to, user_id=None, is_admin=False):
+    """
+    Service function to calculate what an operator owes to other operators using the operator_delinquency table.
+    Returns amounts owed where debt is greater than 0.
+    """
+    try:
+        # Validate date format
+        try:
+            start_date = datetime.datetime.strptime(date_from, '%Y%m%d')
+            end_date = datetime.datetime.strptime(date_to, '%Y%m%d')
+            end_date = end_date.replace(hour=23, minute=59, second=59, microsecond=99)
+        except ValueError:
+            return {"message": "Invalid date format. Use YYYYMMDD"}, 400
+
+        # Get the user_id for the tagOpID
+        debtor_operator = Operator.query.filter_by(operator_id=tagOpID).first()
+        if not debtor_operator:
+            return {"message": "Tag operator not found"}, 404
+        
+        debtor_user_id = debtor_operator.user_id
+
+        # Check authorization if not admin
+        if not is_admin and user_id != debtor_user_id:
+            return {"message": "Unauthorized access to this tag operator's data"}, 401
+
+        # Query the operator_delinquency table for debts
+        delinquencies = (
+            db.session.query(
+                Operator.operator_id.label('tollOpID'),
+                func.sum(OperatorDelinquency.debt).label('total_debt')
+            )
+            .join(
+                Operator,
+                Operator.user_id == OperatorDelinquency.creditor_user_id
+            )
+            .filter(
+                and_(
+                    OperatorDelinquency.debtor_user_id == debtor_user_id,
+                    OperatorDelinquency.day >= start_date,
+                    OperatorDelinquency.day <= end_date
+                )
+            )
+            .group_by(Operator.operator_id)
+            .having(func.sum(OperatorDelinquency.debt) > 0)  # Only include operators with debt > 0
+            .all()
+        )
+
+        top_list = []
+        for delinquency in delinquencies:
+            tollOpID, total_debt = delinquency
+            
+            top_list.append({
+                "tollOpID": tollOpID,
+                "passesCost": float(total_debt)
+            })
+
+        response_data = {
+            "tagOpID": tagOpID,
+            "requestTimestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
+            "periodFrom": start_date.strftime("%Y-%m-%d %H:%M"),
+            "periodTo": end_date.strftime("%Y-%m-%d %H:%M"),
+            "tOpList": top_list
+        }
+
+        return response_data, 200 if top_list else 204
+
+    except Exception as e:
+        traceback.print_exc()  # This will help with debugging
+        return {"message": f"Internal server error: {str(e)}"}, 500
