@@ -496,15 +496,61 @@ class OwedBy(Resource):
     def get(self, tagOpID, date_from, date_to):
         """
         GET endpoint to retrieve amounts owed by a tag operator to other operators.
-        
-        Args:
-            tagOpID (str): The operator ID whose debts we want to check
-            date_from (str): Start date in YYYYMMDD format
-            date_to (str): End date in YYYYMMDD format
-            
-        Returns:
-            JSON response with operator debts or error message
         """
+        try:
+            # Authenticate request
+            auth_response = authenticate()
+            if isinstance(auth_response, tuple):
+                return auth_response
+
+            # Get user info
+            user_id = auth_response.get("user_id")
+            user = User.query.get(user_id)
+            if not user:
+                return {"message": "User not found"}, 401
+
+            # Get data from service
+            response_data, status_code = owedby_service(
+                tagOpID,
+                date_from,
+                date_to,
+                user_id=user_id,
+                is_admin=bool(user.admin)
+            )
+
+            # If error response, return it
+            if status_code >= 400:
+                return response_data, status_code
+
+            # Check format parameter (default to JSON)
+            format_type = request.args.get('format', 'json').lower()
+
+            if format_type == 'csv':
+                # Convert to CSV
+                if not response_data.get('tOpList'):  # Check if tOpList is empty
+                    return '', 204
+
+                # Use your provided convert_to_csv function
+                csv_data = convert_to_csv(
+                    response_data['tOpList'],  # Data list (tOpList)
+                    extra_data={
+                        "tagOpID": response_data["tagOpID"],
+                        "requestTimestamp": response_data["requestTimestamp"],
+                        "periodFrom": response_data["periodFrom"],
+                        "periodTo": response_data["periodTo"]
+                    }  # Additional metadata
+                )
+                return Response(
+                    csv_data,
+                    mimetype='text/csv',
+                    headers={'Content-Disposition': f'attachment;filename=owedby_{tagOpID}.csv'}
+                )
+            else:
+                return response_data, status_code
+
+        except Exception as e:
+            return {"message": f"Unexpected error: {str(e)}"}, 500
+
 
 class SettleDebts(Resource):
     def post(self, tagOpID, tollOpID, date_from, date_to):

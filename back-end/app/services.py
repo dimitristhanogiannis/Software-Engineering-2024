@@ -683,7 +683,6 @@ def charges_by(tollOpID, date_from, date_to, user_id=None, is_admin=False):
 def owedby_service(tagOpID, date_from, date_to, user_id=None, is_admin=False):
     """
     Service function to calculate what an operator owes to other operators using the operator_delinquency table.
-    Returns amounts owed where debt is greater than 0.
     """
     try:
         # Validate date format
@@ -713,17 +712,18 @@ def owedby_service(tagOpID, date_from, date_to, user_id=None, is_admin=False):
             )
             .join(
                 Operator,
-                Operator.user_id == OperatorDelinquency.creditor_user_id
+                Operator.operator_id == OperatorDelinquency.creditor_id  # Use creditor_id
             )
             .filter(
                 and_(
-                    OperatorDelinquency.debtor_user_id == debtor_user_id,
+                    OperatorDelinquency.debtor_id == tagOpID,  # Use debtor_id
                     OperatorDelinquency.day >= start_date,
                     OperatorDelinquency.day <= end_date
                 )
             )
             .group_by(Operator.operator_id)
             .having(func.sum(OperatorDelinquency.debt) > 0)  # Only include operators with debt > 0
+            .order_by(func.sum(OperatorDelinquency.debt).desc())  # Sort by total_debt in descending order
             .all()
         )
 
@@ -747,7 +747,6 @@ def owedby_service(tagOpID, date_from, date_to, user_id=None, is_admin=False):
         return response_data, 200 if top_list else 204
 
     except Exception as e:
-        traceback.print_exc()  # This will help with debugging
+        traceback.print_exc()
         return {"message": f"Internal server error: {str(e)}"}, 500
-
 
