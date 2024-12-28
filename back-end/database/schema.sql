@@ -76,7 +76,8 @@ CREATE TABLE soft_eng_tolls.`operator_delinquency` (
   debtor_id VARCHAR(4),
   creditor_id VARCHAR(4),
   debt DECIMAL(10, 2),
-  day TIMESTAMP(6)
+  day TIMESTAMP(6),
+  PRIMARY KEY (debtor_id, creditor_id, day)
 );
 
 -- Tag-Operator Relationship
@@ -203,20 +204,20 @@ BEGIN
         -- Check if there's an existing delinquency record for today
         IF EXISTS (
             SELECT 1 
-            FROM operator_deliquency 
+            FROM operator_delinquency 
             WHERE debtor_id = NEW.tag_operator_id 
             AND creditor_id = creditor_operator_id
             AND DATE(day) = DATE(NEW.timestmp)
         ) THEN
             -- Update existing record
-            UPDATE operator_deliquency 
+            UPDATE operator_delinquency 
             SET debt = debt + NEW.charge
             WHERE debtor_id = NEW.tag_operator_id 
             AND creditor_id = creditor_operator_id
             AND DATE(day) = DATE(NEW.timestmp);
         ELSE
             -- Create new record
-            INSERT INTO operator_deliquency (
+            INSERT INTO operator_delinquency (
                 debtor_id,
                 creditor_id,
                 debt,
