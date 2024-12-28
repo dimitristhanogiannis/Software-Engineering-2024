@@ -68,7 +68,56 @@ def convert_to_csv(data, extra_data=None):
     output.seek(0)
     return output.getvalue().encode('utf-8')
 
+def return_in_format(response_data, status_code, filename):
+    """
+    Helper function to return the response in either JSON or CSV format.
 
+    Args:
+        response_data: The data to be returned in the response.
+        status_code: The HTTP status code for the response.
+        filename: The name of the file to be used for CSV download.
+
+    Returns:
+        Response: The formatted response, either JSON or CSV.
+    """
+    # If response_data is a tuple, unpack it to get the actual data and the status code
+    if isinstance(response_data, tuple):
+        response_data, status_code = response_data
+
+    # If the status code is 405, handle it specifically for CSV format
+    if status_code == 405:
+        format_type = request.args.get('format', 'json').lower()
+        if format_type == 'csv':
+            # Generate CSV data for Method Not Allowed error
+            csv_data = "Error,Method Not Allowed\nMessage,This method is not allowed for the requested resource."
+            return Response(
+                csv_data,
+                mimetype='text/csv',
+                status=status_code,
+                headers={'Content-Disposition': f'attachment;filename={filename}.csv'}
+            )
+    
+    # Check format query parameter (default to JSON)
+    format_type = request.args.get('format', 'json').lower()
+
+    if format_type == 'csv':
+        # Convert the response data to CSV (assuming response_data is a list of dictionaries)
+        if isinstance(response_data, list):
+            csv_data = convert_to_csv(response_data)  # Convert list of dicts to CSV
+        else:
+            # If the response data is not a list, put it in a list for CSV conversion
+            csv_data = convert_to_csv([response_data])  # Wrap response in a list for CSV conversion
+        return Response(
+            csv_data,
+            mimetype='text/csv',
+            status=status_code,
+            headers={'Content-Disposition': f'attachment;filename={filename}.csv'}
+        )
+    else:
+        # Default response in JSON format
+        return response_data, status_code
+
+    
 # Base URL: https://localhost:9115/api
 
 class Login(Resource):
@@ -76,53 +125,53 @@ class Login(Resource):
         try:
             # Check Content-Type header
             if request.content_type != 'application/x-www-form-urlencoded':
-                return {'message': 'Content-Type must be application/x-www-form-urlencoded'}, 400
+                return return_in_format({'message': 'Content-Type must be application/x-www-form-urlencoded'}, 400, 'login_response')
 
             # Extract parameters from form data
             username = request.form.get('username')
             password = request.form.get('password')
 
             if not username or not password:
-                return {'message': 'Username and password are required'}, 400
+                return return_in_format({'message': 'Username and password are required'}, 400, 'login_response')
 
             # Pass the data to the login service
             posted_data = {'username': username, 'password': password}
-            return login_service(posted_data)
+            login_result = login_service(posted_data)
+
+            # Ensure the response is in the correct format
+            return return_in_format(login_result, 200, 'login_response')
         except Exception as e:
             traceback.print_exc()
-            return {
+            return return_in_format({
                 'message': 'An error occurred',
                 'error': str(e),
                 'detailed_error': traceback.format_exc()
-            }, 500
+            }, 500, 'login_response')
 
-# Endpoint για Logout
 class Logout(Resource):
     def post(self):
         try:
             token = request.headers.get('X-OBSERVATORY-AUTH')
             if not token:
-                return {"message": "Missing token"}, 401
-            
+                return return_in_format({"message": "Missing token"}, 401, "logout_response")
+
             # Call logout_service and check its response
             logout_response = logout_service(token)
-            
+
             # If logout_service returns an error response, return that
             if isinstance(logout_response, tuple):
-                return logout_response
-            
-            # Otherwise, return 200 OK with empty response body
-            return {}, 200  
-        
+                return return_in_format(logout_response[0], logout_response[1], "logout_response")
+
+            # Return 200 OK with empty response body
+            return return_in_format({}, 200, "logout_response")
+
         except Exception as e:
             traceback.print_exc()
-            return {
+            return return_in_format({
                 'message': 'An error occurred',
                 'error': str(e),
                 'detailed_error': traceback.format_exc()
-            }, 500
-
-
+            }, 500, "logout_response")
 
 class Healthcheck(Resource):
     def get(self):
@@ -132,25 +181,23 @@ class Healthcheck(Resource):
 
             # Check if authenticate() returns an error response
             if isinstance(auth_response, tuple):
-                return auth_response  # authenticate() already returns a proper response
+                return return_in_format(auth_response[0], auth_response[1], "healthcheck_response")
 
             # Check if the authenticated user is an admin
             user_id = auth_response.get("user_id")
             user = User.query.get(user_id)
-            if not user or not user.admin:  # Assuming you have a relationship to an Admin model
-                return {"message": "Unauthorized"}, 401
+            if not user or not user.admin:
+                return return_in_format({"message": "Unauthorized"}, 401, "healthcheck_response")
 
-            # Now proceed with healthcheck 
+            # Proceed with healthcheck
             status = healthcheck_service()
 
             # Return the response with appropriate status code
-            if status.get("status") == "OK":
-                return status, 200
-            else:
-                return status, 500
+            return return_in_format(status, 200, "healthcheck_response")
 
         except Exception as e:
-            return {"message": f"Unexpected error: {str(e)}"}, 500
+            return return_in_format({"message": f"Unexpected error: {str(e)}"}, 500, "healthcheck_response")
+
 
 class ResetStations(Resource):
     def post(self):
@@ -184,22 +231,23 @@ class ResetPasses(Resource):
             # Authenticate and check admin
             auth_response = authenticate()
             if isinstance(auth_response, tuple):
-                return auth_response
+                return return_in_format(auth_response[0], auth_response[1], "resetpasses_response")
+
             user_id = auth_response.get("user_id")
             user = User.query.get(user_id)
             if not user or not user.admin:
-                return {"status": "failed", "info": "Unauthorized access"}, 401
+                return return_in_format({"status": "failed", "info": "Unauthorized access"}, 401, "resetpasses_response")
 
             # Reset passes
             try:
                 result = reset_passes()  # Ensure this function handles DB commits/rollbacks
                 db.session.commit()
-                return result, 200
+                return return_in_format(result, 200, "resetpasses_response")
             except Exception as e:
                 db.session.rollback()  # Rollback transaction on error
-                return {"status": "failed", "info": str(e)}, 500
+                return return_in_format({"status": "failed", "info": str(e)}, 500, "resetpasses_response")
         except Exception as e:
-            return {"status": "failed", "info": f"Unexpected error: {str(e)}"}, 500
+            return return_in_format({"status": "failed", "info": f"Unexpected error: {str(e)}"}, 500, "resetpasses_response")
         finally:
             db.session.close()  # Close the session
 
@@ -209,11 +257,12 @@ class AddPasses(Resource):
             # Authenticate and check admin
             auth_response = authenticate()
             if isinstance(auth_response, tuple):
-                return auth_response
+                return return_in_format({"status": "failed", "info": "Authentication failed"}, 401, "add_passes_response")
+
             user_id = auth_response.get("user_id")
             user = User.query.get(user_id)
             if not user or not user.admin:
-                return {"status": "failed", "info": "Unauthorized access"}, 401
+                return return_in_format({"status": "failed", "info": "Unauthorized access"}, 401, "add_passes_response")
 
             # Parse the incoming CSV file
             parser = reqparse.RequestParser()
@@ -230,10 +279,14 @@ class AddPasses(Resource):
             # Process the file
             result = add_passes(file)
             db.session.commit()
-            return result, 200
+
+            # Return the response in the selected format
+            return return_in_format(result, 200, "add_passes_response")
+
         except Exception as e:
             db.session.rollback()
-            return {"status": "failed", "info": f"Unexpected error: {str(e)}"}, 500
+            return return_in_format({"status": "failed", "info": f"Unexpected error: {str(e)}"}, 500, "add_passes_response")
+
         finally:
             db.session.close()
 
