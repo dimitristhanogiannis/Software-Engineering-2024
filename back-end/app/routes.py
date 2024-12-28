@@ -5,7 +5,11 @@ from flask_restful import Resource, reqparse
 from app import api
 from app import db
 from app.models import Admin, User 
+<<<<<<< HEAD
 from app.services import login_service, logout_service, healthcheck_service, authenticate, reset_stations, reset_passes, toll_station_passes, pass_analysis, passes_cost, add_passes, charges_by, owedby_service
+=======
+from app.services import login_service, logout_service, healthcheck_service, authenticate, reset_stations, reset_passes, toll_station_passes, pass_analysis, passes_cost, add_passes, charges_by, settle_debts
+>>>>>>> 5c428c27a6deabd98506f889f3153e71e8beee63
 import traceback
 from werkzeug.datastructures import FileStorage
 import csv
@@ -490,6 +494,7 @@ class ChargesBy(Resource):
         except Exception as e:
             return {"message": f"Unexpected error: {str(e)}"}, 500
         
+<<<<<<< HEAD
 
 
 class OwedBy(Resource):
@@ -505,6 +510,10 @@ class OwedBy(Resource):
         Returns:
             JSON response with operator debts or error message
         """
+=======
+class SettleDebts(Resource):
+    def post(self, tagOpID, tollOpID, date_from, date_to):
+>>>>>>> 5c428c27a6deabd98506f889f3153e71e8beee63
         try:
             # Authenticate request
             auth_response = authenticate()
@@ -517,6 +526,7 @@ class OwedBy(Resource):
             if not user:
                 return {"message": "User not found"}, 401
 
+<<<<<<< HEAD
             # Get data from service
             response_data, status_code = owedby_service(
                 tagOpID,
@@ -524,12 +534,29 @@ class OwedBy(Resource):
                 date_to,
                 user_id=user_id,
                 is_admin=bool(user.admin)
+=======
+            # Validate parameters in request body
+            data = request.get_json()
+            if not data or 'debts' not in data or not data['debts']:
+                return {"message": "Bad request: missing or invalid debts data"}, 400
+
+            # Get data from service
+            response_data, status_code = settle_debts(
+                tagOpID,
+                tollOpID,
+                date_from,
+                date_to,
+                user_id=user_id,
+                is_admin=bool(user.admin),
+                data=data
+>>>>>>> 5c428c27a6deabd98506f889f3153e71e8beee63
             )
 
             # If error response, return it
             if status_code >= 400:
                 return response_data, status_code
 
+<<<<<<< HEAD
             # Check format parameter (default to JSON)
             format_type = request.args.get('format', 'json').lower()
 
@@ -552,6 +579,12 @@ class OwedBy(Resource):
 
 
 
+=======
+            return response_data, status_code
+
+        except Exception as e:
+            return {"message": f"Unexpected error: {str(e)}"}, 500
+>>>>>>> 5c428c27a6deabd98506f889f3153e71e8beee63
 
 # Προσθήκη των νέων endpoints στην εφαρμογή Flask
 
@@ -565,4 +598,8 @@ api.add_resource(TollStationPasses, "/api/tollStationPasses/<string:tollStationI
 api.add_resource(PassAnalysis, "/api/passAnalysis/<string:stationOpID>/<string:tagOpID>/<string:date_from>/<string:date_to>")
 api.add_resource(PassesCost, "/api/passesCost/<string:tollOpID>/<string:tagOpID>/<string:date_from>/<string:date_to>")
 api.add_resource(ChargesBy, "/api/chargesBy/<string:tollOpID>/<string:date_from>/<string:date_to>")
+<<<<<<< HEAD
 api.add_resource(OwedBy, "/api/owedBy/<string:tagOpID>/<string:date_from>/<string:date_to>")
+=======
+api.add_resource(SettleDebts, "/api/settleDebts/<string:TagOpID>/<string:tollOpID>/<string:date_from>/<string:date_to>")
+>>>>>>> 5c428c27a6deabd98506f889f3153e71e8beee63

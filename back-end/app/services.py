@@ -676,6 +676,7 @@ def charges_by(tollOpID, date_from, date_to, user_id=None, is_admin=False):
     except Exception as e:
         return {"message": f"Internal server error: {str(e)}"}, 500
     
+<<<<<<< HEAD
 
 
 
@@ -683,6 +684,12 @@ def owedby_service(tagOpID, date_from, date_to, user_id=None, is_admin=False):
     """
     Service function to calculate what an operator owes to other operators using the operator_delinquency table.
     Returns amounts owed where debt is greater than 0.
+=======
+def settle_debts(tagOpID, tollOpID, date_from, date_to, user_id, is_admin, data):
+    """
+    Function to settle debts between operators for the given date range.
+    This function will clear the delinquent debts from the `operator_delinquency` table.
+>>>>>>> 5c428c27a6deabd98506f889f3153e71e8beee63
     """
     try:
         # Validate date format
@@ -690,6 +697,7 @@ def owedby_service(tagOpID, date_from, date_to, user_id=None, is_admin=False):
             start_date = datetime.datetime.strptime(date_from, '%Y%m%d')
             end_date = datetime.datetime.strptime(date_to, '%Y%m%d')
             end_date = end_date.replace(hour=23, minute=59, second=59, microsecond=99)
+<<<<<<< HEAD
         except ValueError:
             return {"message": "Invalid date format. Use YYYYMMDD"}, 400
 
@@ -747,4 +755,44 @@ def owedby_service(tagOpID, date_from, date_to, user_id=None, is_admin=False):
 
     except Exception as e:
         traceback.print_exc()  # This will help with debugging
+=======
+        except ValueError as e:
+            return {"message": "Invalid date format. Use YYYYMMDD"}, 400
+
+        # Check authorization if not admin
+        if not is_admin:
+            # Check if the user has access to the toll operator's data
+            operator_toll = TollBelongsToOperator.query.filter_by(
+                user_id=user_id
+            ).join(Toll).filter(Toll.toll_operator_id == tollOpID).first()
+            if not operator_toll:
+                return {"message": "Unauthorized access to this toll operator's data"}, 401
+
+        # Process debts for each operator in the request
+        for debt in data['debts']:
+            debtor_id = debt['tollOpID']
+            creditor_id = tollOpID  # The `tollOpID` in the URL is the creditor operator
+
+            # Fetch delinquent debts from the operator_delinquency table
+            delinquencies = db.session.query(OperatorDelinquency) \
+                .filter(OperatorDelinquency.debtor_user_id == debtor_id) \
+                .filter(OperatorDelinquency.creditor_user_id == creditor_id) \
+                .filter(OperatorDelinquency.day >= start_date) \
+                .filter(OperatorDelinquency.day <= end_date) \
+                .all()
+
+            # If no delinquent records found, return 204 No Content
+            if not delinquencies:
+                return '', 204
+
+            # Loop through and delete the debts in the specified date range
+            for delinquency in delinquencies:
+                db.session.delete(delinquency)
+
+        # Commit the transaction
+        db.session.commit()
+        return {"message": "Debts settled successfully."}, 200
+
+    except Exception as e:
+>>>>>>> 5c428c27a6deabd98506f889f3153e71e8beee63
         return {"message": f"Internal server error: {str(e)}"}, 500
