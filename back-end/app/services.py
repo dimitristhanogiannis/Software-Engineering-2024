@@ -678,9 +678,6 @@ def charges_by(tollOpID, date_from, date_to, user_id=None, is_admin=False):
         return {"message": f"Internal server error: {str(e)}"}, 500
     
 
-
-
-
 def owedby_service(tagOpID, date_from, date_to, user_id=None, is_admin=False):
     """
     Service function to calculate what an operator owes to other operators using the operator_delinquency table.
