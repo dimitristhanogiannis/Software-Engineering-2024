@@ -76,7 +76,8 @@ CREATE TABLE soft_eng_tolls.`operator_delinquency` (
   debtor_id VARCHAR(4),
   creditor_id VARCHAR(4),
   debt DECIMAL(10, 2),
-  day TIMESTAMP(6)
+  day TIMESTAMP(6),
+  PRIMARY KEY (debtor_id, creditor_id, day)
 );
 
 -- Tag-Operator Relationship
