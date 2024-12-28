@@ -489,45 +489,6 @@ class ChargesBy(Resource):
 
         except Exception as e:
             return {"message": f"Unexpected error: {str(e)}"}, 500
-        
-class SettleDebts(Resource):
-    def post(self, tagOpID, tollOpID, date_from, date_to):
-        try:
-            # Authenticate request
-            auth_response = authenticate()
-            if isinstance(auth_response, tuple):
-                return auth_response
-
-            # Get user info
-            user_id = auth_response.get("user_id")
-            user = User.query.get(user_id)
-            if not user:
-                return {"message": "User not found"}, 401
-
-            # Validate parameters in request body
-            data = request.get_json()
-            if not data or 'debts' not in data or not data['debts']:
-                return {"message": "Bad request: missing or invalid debts data"}, 400
-
-            # Get data from service
-            response_data, status_code = settle_debts(
-                tagOpID,
-                tollOpID,
-                date_from,
-                date_to,
-                user_id=user_id,
-                is_admin=bool(user.admin),
-                data=data
-            )
-
-            # If error response, return it
-            if status_code >= 400:
-                return response_data, status_code
-
-            return response_data, status_code
-
-        except Exception as e:
-            return {"message": f"Unexpected error: {str(e)}"}, 500
 
 # Προσθήκη των νέων endpoints στην εφαρμογή Flask
 
