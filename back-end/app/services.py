@@ -5,10 +5,10 @@ from app.models import User, Toll, Tag, Pass, Admin, TollBelongsToOperator, Oper
 import traceback
 import jwt
 import datetime
-from sqlalchemy.exc import SQLAlchemyError, IntegrityError
+from sqlalchemy.exc import SQLAlchemyError
 import sqlalchemy
 import csv
-from sqlalchemy import and_, func
+from sqlalchemy import and_, or_, func
 
 
 # Secret key for encoding/decoding JWT tokens
@@ -796,6 +796,87 @@ def settledebts_service(TagOpID, tollOpID, date_from, date_to, user_id=None, is_
             "date_to": date_to,
             "deleted_rows": deleted_rows
         }, 200 if deleted_rows > 0 else 204
+
+    except Exception as e:
+        traceback.print_exc()
+        return {"message": f"Internal server error: {str(e)}"}, 500
+    
+def operator_pass_summary_service(OpID, start_date, end_date):
+    """
+    Service function to summarize toll station passes for a given operator.
+    """
+    try:
+        # Query for toll stations and passes
+        toll_stations = (
+            db.session.query(
+                Toll.toll_name.label("stationName"),
+                Toll.lat,
+                Toll.longitude.label("lng"),
+                Toll.operator_name.label("stationOperator"),
+                Toll.Price1,
+                Toll.Price2,
+                Toll.Price3,
+                Toll.Price4,
+                func.count(Pass.pass_id).label("nPasses"),
+                func.sum(Pass.charge).label("totalPassCharge"),
+                (Toll.toll_operator_id == OpID).label("is_own_station")
+            )
+            .join(Pass, Toll.toll_id == Pass.toll_id)
+            .filter(
+                and_(
+                    Pass.timestmp >= start_date,
+                    Pass.timestmp <= end_date,
+                    or_(
+                        Toll.toll_operator_id == OpID,
+                        Pass.tag_operator_id == OpID
+                    )
+                )
+            )
+            .group_by(
+                Toll.toll_name, Toll.lat, Toll.longitude, Toll.operator_name,
+                Toll.Price1, Toll.Price2, Toll.Price3, Toll.Price4, Toll.toll_operator_id
+            )
+            .order_by(func.sum(Pass.charge).desc())
+            .all()
+        )
+
+        toll_station_list = []
+        for station in toll_stations:
+            nPasses = station.nPasses if station.is_own_station else (
+                db.session.query(func.count(Pass.pass_id))
+                .filter(
+                    and_(
+                        Pass.timestmp >= start_date,
+                        Pass.timestmp <= end_date,
+                        Pass.tag_operator_id == OpID,
+                        Pass.toll_id == Toll.query.filter_by(toll_name=station.stationName).first().toll_id
+                    )
+                )
+                .scalar()
+            )
+
+            toll_station_list.append({
+                "stationName": station.stationName,
+                "lat": station.lat,
+                "long": station.lng,
+                "stationOperator": station.stationOperator,
+                "Price1": float(station.Price1),
+                "Price2": float(station.Price2),
+                "Price3": float(station.Price3),
+                "Price4": float(station.Price4),
+                "nPasses": nPasses or 0,  # Ensure nPasses is 0 if none found
+                "totalPassCharge": float(station.totalPassCharge) if station.totalPassCharge else 0.0
+            })
+
+        response_data = {
+            "requestTimestamp": datetime.datetime.now().isoformat() + "Z",
+            "operatorID": OpID,
+            "periodFrom": start_date.strftime("%Y-%m-%d"),
+            "periodTo": end_date.strftime("%Y-%m-%d"),
+            "tollStations": toll_station_list
+        }
+
+        return response_data, 200 if toll_station_list else 204
 
     except Exception as e:
         traceback.print_exc()

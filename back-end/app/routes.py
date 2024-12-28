@@ -4,8 +4,8 @@ from flask import jsonify, request, Response
 from flask_restful import Resource, reqparse
 from app import api
 from app import db
-from app.models import Admin, User 
-from app.services import login_service, logout_service, healthcheck_service, authenticate, reset_stations, reset_passes, toll_station_passes, pass_analysis, passes_cost, add_passes, charges_by, owedby_service, settledebts_service
+from app.models import Admin, User , Operator
+from app.services import login_service, logout_service, healthcheck_service, authenticate, reset_stations, reset_passes, toll_station_passes, pass_analysis, passes_cost, add_passes, charges_by, owedby_service, settledebts_service, operator_pass_summary_service
 import traceback
 from werkzeug.datastructures import FileStorage
 import csv
@@ -15,11 +15,6 @@ from flask import request
 from io import StringIO
 import datetime
 import logging
-
-
-# Συνάρτηση για τη μετατροπή σε CSV
-import csv
-from io import StringIO
 
 
 def convert_to_csv(data, extra_data=None):
@@ -621,7 +616,76 @@ class SettleDebts(Resource):
 
             # Return a more descriptive error message
             return {"message": f"Unexpected error: {str(e)}"}, 500
+        
+class OperatorPassSummary(Resource):
+    def get(self, OpID, date_from, date_to):
+        """
+        GET endpoint to retrieve a summary of toll station passes for a given operator.
+        Supports both JSON and CSV formats via the 'format' query parameter.
+        """
+        try:
+            # Authenticate request
+            auth_response = authenticate()
+            if isinstance(auth_response, tuple):
+                return auth_response
 
+            # Get user info
+            user_id = auth_response.get("user_id")
+            user = User.query.get(user_id)
+            if not user:
+                return {"message": "User not found"}, 401
+
+            # Validate operator ID
+            operator = Operator.query.filter_by(operator_id=OpID).first()
+            if not operator:
+                return {"message": "Operator not found"}, 404
+
+            # Check authorization if not admin
+            if not user.admin and user_id != operator.user_id:
+                return {"message": "Unauthorized access to this operator's data"}, 401
+
+            # Validate date format
+            try:
+                start_date = datetime.datetime.strptime(date_from, '%Y%m%d')
+                end_date = datetime.datetime.strptime(date_to, '%Y%m%d')
+                end_date = end_date.replace(hour=23, minute=59, second=59, microsecond=999999)
+            except ValueError:
+                return {"message": "Invalid date format. Use YYYYMMDD"}, 400
+
+            # Fetch pass summary data
+            response_data, status_code = operator_pass_summary_service(OpID, start_date, end_date)
+
+            # If error response, return it
+            if status_code >= 400:
+                return response_data, status_code
+
+            # Check format parameter (default to JSON)
+            format_type = request.args.get('format', 'json').lower()
+
+            if format_type == 'csv':
+                # Convert to CSV using tollStations as the main data list
+                csv_data = convert_to_csv(
+                    response_data.get('tollStations', []),  # Main data list
+                    extra_data={
+                        "operatorID": response_data["operatorID"],
+                        "requestTimestamp": response_data["requestTimestamp"],
+                        "periodFrom": response_data["periodFrom"],
+                        "periodTo": response_data["periodTo"]
+                    }
+                )
+
+                # Return CSV response with appropriate headers
+                return Response(
+                    csv_data,
+                    mimetype='text/csv',
+                    headers={'Content-Disposition': f'attachment;filename=operator_passes_{OpID}.csv'}
+                )
+            else:
+                return response_data, status_code
+
+        except Exception as e:
+            traceback.print_exc()
+            return {"message": f"Unexpected error: {str(e)}"}, 500
 
 # Προσθήκη των νέων endpoints στην εφαρμογή Flask
 
@@ -637,4 +701,4 @@ api.add_resource(PassesCost, "/api/passesCost/<string:tollOpID>/<string:tagOpID>
 api.add_resource(ChargesBy, "/api/chargesBy/<string:tollOpID>/<string:date_from>/<string:date_to>")
 api.add_resource(OwedBy, "/api/owedBy/<string:tagOpID>/<string:date_from>/<string:date_to>")
 api.add_resource(SettleDebts, "/api/settleDebts/<string:TagOpID>/<string:tollOpID>/<string:date_from>/<string:date_to>")
-
+api.add_resource(OperatorPassSummary, "/api/operatorPassSummary/<string:OpID>/<string:date_from>/<string:date_to>")
