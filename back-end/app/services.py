@@ -583,3 +583,91 @@ def passes_cost(tollOpID, tagOpID, date_from, date_to, user_id=None, is_admin=Fa
 
     except Exception as e:
         return {"message": f"Internal server error: {str(e)}"}, 500
+    
+
+    
+
+
+def charges_by(tollOpID, date_from, date_to, user_id=None, is_admin=False):
+    """
+    Service function to calculate charges by other operators to a specific operator.
+    Handles authorization and data retrieval.
+    """
+    try:
+        # Validate date format
+        try:
+            start_date = datetime.datetime.strptime(date_from, '%Y%m%d')
+            end_date = datetime.datetime.strptime(date_to, '%Y%m%d')
+            end_date = end_date.replace(hour=23, minute=59, second=59, microsecond=99)
+        except ValueError:
+            return {"message": "Invalid date format. Use YYYYMMDD"}, 400
+
+        # Check authorization if not admin
+        if not is_admin:
+            # Check if the user has access to the toll operator's data
+            operator_toll = TollBelongsToOperator.query.filter_by(
+                user_id=user_id
+            ).join(Toll).filter(Toll.toll_operator_id == tollOpID).first()
+            if not operator_toll:
+                return {"message": "Unauthorized access to this toll operator's data"}, 401
+
+        # Get distinct visiting operators for the given tollOpID and date range
+        visiting_operators = (
+            db.session.query(Pass.tag_operator_id)
+            .filter(
+                and_(
+                    Pass.tag_operator_id != tollOpID, # Προκειμένου ο operator να μην βλέπει τις δικες του διλεύσεις από σταθμούς του
+                    Pass.timestmp >= start_date,
+                    Pass.timestmp <= end_date
+                )
+            )
+            .join(Toll)
+            .filter(Toll.toll_operator_id == tollOpID)
+            .distinct()
+            .all()
+        )
+
+        vop_list = []
+        for operator in visiting_operators:
+            visitingOpID = operator[0]  # Extract operator ID from tuple
+
+            # Calculate total cost and number of passes for each visiting operator
+            total_cost, n_passes = (
+                db.session.query(
+                    func.sum(Pass.charge).label('total_cost'),
+                    func.count(Pass.pass_id).label('n_passes')
+                )
+                .filter(
+                    and_(
+                        Pass.tag_operator_id == visitingOpID,
+                        Pass.timestmp >= start_date,
+                        Pass.timestmp <= end_date
+                    )
+                )
+                .join(Toll)
+                .filter(Toll.toll_operator_id == tollOpID)
+                .first()
+            )
+
+            # If no passes found, set total_cost and n_passes to 0
+            total_cost = total_cost or 0.0
+            n_passes = n_passes or 0
+
+            vop_list.append({
+                "visitingOpID": visitingOpID,
+                "nPasses": n_passes,
+                "passesCost": float(total_cost)
+            })
+
+        response_data = {
+            "tollOpID": tollOpID,
+            "requestTimestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
+            "periodFrom": start_date.strftime("%Y-%m-%d %H:%M"),
+            "periodTo": end_date.strftime("%Y-%m-%d %H:%M"),
+            "vOpList": vop_list
+        }
+
+        return response_data, 200
+
+    except Exception as e:
+        return {"message": f"Internal server error: {str(e)}"}, 500

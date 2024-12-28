@@ -181,42 +181,52 @@ END$$
 
 DELIMITER ;
 
+
+
 DELIMITER $$
 
-CREATE TRIGGER after_pass_insert
-AFTER INSERT ON soft_eng_tolls.pass
+CREATE TRIGGER insert_pass_creates_delinquency
+AFTER INSERT ON pass
 FOR EACH ROW
 BEGIN
-    DECLARE tag_operator VARCHAR(4); 
-    DECLARE toll_operator VARCHAR(4);
-    -- Get the operator ID of the tag
-    SELECT tag_operator_id
-    INTO tag_operator
-    FROM soft_eng_tolls.tag
-    WHERE tag_ref = NEW.tag_ref;
-
-    -- Get the operator ID of the toll
-    SELECT toll_operator_id
-    INTO toll_operator
-    FROM soft_eng_tolls.toll
+    DECLARE creditor_operator_id VARCHAR(4);
+    
+    -- Get the operator_id (creditor) who owns the toll
+    SELECT toll_operator_id 
+    INTO creditor_operator_id
+    FROM toll 
     WHERE toll_id = NEW.toll_id;
-
-    -- Check if the tag operator is different from the toll operator
-    IF tag_operator IS NOT NULL AND toll_operator IS NOT NULL AND tag_operator != toll_operator THEN
-        -- Check if a record already exists in the operator_deliquency table
+    
+    -- If the tag operator (debtor) and toll operator (creditor) are different,
+    -- create or update the delinquency record
+    IF NEW.tag_operator_id != creditor_operator_id THEN
+        -- Check if there's an existing delinquency record for today
         IF EXISTS (
-            SELECT 1
-            FROM soft_eng_tolls.operator_deliquency
-            WHERE debtor_id = tag_operator AND creditor_id = toll_operator AND DATE(day) = DATE(NEW.timestmp)
+            SELECT 1 
+            FROM operator_deliquency 
+            WHERE debtor_id = NEW.tag_operator_id 
+            AND creditor_id = creditor_operator_id
+            AND DATE(day) = DATE(NEW.timestmp)
         ) THEN
-            -- Update the existing debt
-            UPDATE soft_eng_tolls.operator_deliquency
+            -- Update existing record
+            UPDATE operator_deliquency 
             SET debt = debt + NEW.charge
-            WHERE debtor_id = tag_operator AND creditor_id = toll_operator AND DATE(day) = DATE(NEW.timestmp);
+            WHERE debtor_id = NEW.tag_operator_id 
+            AND creditor_id = creditor_operator_id
+            AND DATE(day) = DATE(NEW.timestmp);
         ELSE
-            -- Insert a new record for the delinquency
-            INSERT INTO soft_eng_tolls.operator_deliquency (debtor_id, creditor_id, debt, day)
-            VALUES (tag_operator, toll_operator, NEW.charge, DATE(NEW.timestmp));
+            -- Create new record
+            INSERT INTO operator_deliquency (
+                debtor_id,
+                creditor_id,
+                debt,
+                day
+            ) VALUES (
+                NEW.tag_operator_id,
+                creditor_operator_id,
+                NEW.charge,
+                NEW.timestmp
+            );
         END IF;
     END IF;
 END$$

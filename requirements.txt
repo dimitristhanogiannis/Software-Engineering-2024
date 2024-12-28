@@ -7,6 +7,19 @@ requests
 
 # Requirements for Frontend 
 
+React
+React-DOM
+React-Router-Dom
+Material-UI (MUI)
+    @mui/material.
+    @mui/icons-material
+    @emotion/react  
+    @emotion/styled
+Axios
+Leaflet
+React-Leaflet
+React-Leaflet-Cluster
+
 
 # Requirements for CLI Client
 
