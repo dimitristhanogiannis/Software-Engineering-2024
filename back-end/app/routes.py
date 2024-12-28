@@ -493,9 +493,6 @@ class ChargesBy(Resource):
 
         except Exception as e:
             return {"message": f"Unexpected error: {str(e)}"}, 500
-<<<<<<< HEAD
-=======
-        
 
 
 class OwedBy(Resource):
@@ -556,7 +553,6 @@ class OwedBy(Resource):
 
         except Exception as e:
             return {"message": f"Unexpected error: {str(e)}"}, 500
->>>>>>> ba71142954e7f1fe033d1c02f023f4a9c4f3379d
 
 
 class SettleDebts(Resource):
@@ -625,10 +621,6 @@ class SettleDebts(Resource):
 
             # Return a more descriptive error message
             return {"message": f"Unexpected error: {str(e)}"}, 500
-
-
-
-
 
 
 # Προσθήκη των νέων endpoints στην εφαρμογή Flask

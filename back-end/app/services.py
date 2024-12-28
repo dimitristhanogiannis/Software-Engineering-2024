@@ -674,9 +674,7 @@ def charges_by(tollOpID, date_from, date_to, user_id=None, is_admin=False):
         return response_data, 200
 
     except Exception as e:
-<<<<<<< HEAD
-        return {"message": f"Internal server error: {str(e)}"}, 500
-=======
+
         return {"message": f"Internal server error: {str(e)}"}, 500
     
 
@@ -805,6 +803,3 @@ def settledebts_service(TagOpID, tollOpID, date_from, date_to, user_id=None, is_
     except Exception as e:
         traceback.print_exc()
         return {"message": f"Internal server error: {str(e)}"}, 500
-
-
->>>>>>> ba71142954e7f1fe033d1c02f023f4a9c4f3379d
