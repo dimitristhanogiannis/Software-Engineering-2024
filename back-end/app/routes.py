@@ -13,14 +13,19 @@ import io
 import os
 from flask import request
 from io import StringIO
+import datetime
+import logging
+
 
 # Συνάρτηση για τη μετατροπή σε CSV
 import csv
 from io import StringIO
 
+
 def convert_to_csv(data, extra_data=None):
     """
-    Μετατρέπει τα δεδομένα σε CSV, συμπεριλαμβανομένων των επιπλέον πληροφοριών.
+    Converts data to CSV, including extra information.
+    Handles cases where 'data' is an empty list.
     """
     output = StringIO()
     writer = csv.writer(output)
@@ -44,10 +49,9 @@ def convert_to_csv(data, extra_data=None):
             for item in extra_data['passList']:
                 row = list(extra_data.values())[:-1] + list(item.values())
                 writer.writerow(row)
-                    
         else:
             # If not vOpList, treat it as a regular list of dictionaries
-            header = list(extra_data.keys()) + list(data[0].keys()) if data else list(extra_data.keys())
+            header = list(extra_data.keys()) 
             writer.writerow(header)
 
             if data:
@@ -55,7 +59,7 @@ def convert_to_csv(data, extra_data=None):
                     row = list(extra_data.values()) + list(item.values())
                     writer.writerow(row)
             else:
-                writer.writerow(list(extra_data.values()))
+                writer.writerow(list(extra_data.values()))  # Write extra_data as a single row
     else:
         # Write the header only for the list
         header = list(data[0].keys()) if data else []
@@ -555,7 +559,8 @@ class OwedBy(Resource):
 class SettleDebts(Resource):
     def post(self, TagOpID, tollOpID, date_from, date_to):
         """
-        POST endpoint to settle debts between a tag operator and a specific toll operator in a date range.
+        POST endpoint to settle debts between a tag operator and a 
+        specific toll operator in a date range.
         """
         try:
             # Authenticate request
@@ -569,7 +574,7 @@ class SettleDebts(Resource):
             if not user:
                 return {"message": "User not found"}, 401
 
-            # Call the service function (no need for request_data)
+            # Call the service function to settle debts
             response_data, status_code = settledebts_service(
                 TagOpID,
                 tollOpID,
@@ -579,10 +584,47 @@ class SettleDebts(Resource):
                 is_admin=bool(user.admin)
             )
 
-            return response_data, status_code
+            if status_code >= 400:
+                return response_data, status_code
+
+            # Handle the optional format parameter (CSV or JSON)
+            format_type = request.args.get('format', 'json').lower()
+
+            # Check if there are deleted rows
+            if response_data['deleted_rows'] == 0:
+                # If no rows were deleted, return 204 No Content
+                return '', 204
+
+            if format_type == 'csv':
+                # Prepare the CSV data for response (with headers)
+                csv_data = convert_to_csv(
+                    data=[],  # Empty list since we're just confirming the debt settlement
+                    extra_data={
+                        "tagOpID": response_data['tagOpID'],
+                        "tollOpID": response_data['tollOpID'],
+                        "date_from": response_data['date_from'],
+                        "date_to": response_data['date_to'],
+                        "deleted_rows": response_data['deleted_rows']
+                    }
+                )
+                return Response(
+                    csv_data,
+                    mimetype='text/csv',
+                    headers={'Content-Disposition': f'attachment;filename=settle_debts_{TagOpID}_{tollOpID}.csv'}
+                )
+            else:
+                # Return the response data in JSON format
+                return response_data, status_code
 
         except Exception as e:
+            # Log the error for debugging purposes
+            logging.error(f"Error occurred: {str(e)}", exc_info=True)
+
+            # Return a more descriptive error message
             return {"message": f"Unexpected error: {str(e)}"}, 500
+
+
+
 
 
 
