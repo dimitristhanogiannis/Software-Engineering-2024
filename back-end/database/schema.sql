@@ -191,13 +191,13 @@ AFTER INSERT ON pass
 FOR EACH ROW
 BEGIN
     DECLARE creditor_operator_id VARCHAR(4);
-    
+
     -- Get the operator_id (creditor) who owns the toll
     SELECT toll_operator_id 
     INTO creditor_operator_id
     FROM toll 
     WHERE toll_id = NEW.toll_id;
-    
+
     -- If the tag operator (debtor) and toll operator (creditor) are different,
     -- create or update the delinquency record
     IF NEW.tag_operator_id != creditor_operator_id THEN
@@ -233,8 +233,6 @@ BEGIN
 END$$
 
 DELIMITER ;
-
-
 
 -- Insert an admin user
 INSERT INTO soft_eng_tolls.users (user_id, username, password)
