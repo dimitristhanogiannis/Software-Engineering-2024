@@ -202,28 +202,32 @@ class Healthcheck(Resource):
 class ResetStations(Resource):
     def post(self):
         try:
-            # Authenticate and check admin
+            # Authenticate and check if the user is an admin
             auth_response = authenticate()
+            
+            # If authentication fails, return the error response in the desired format
             if isinstance(auth_response, tuple):
-                return auth_response
+                return return_in_format(auth_response[0], auth_response[1], "resetstations_response")
+
             user_id = auth_response.get("user_id")
             user = User.query.get(user_id)
             if not user or not user.admin:
-                return {"status": "failed", "info": "Unauthorized access"}, 401
+                return return_in_format({"status": "failed", "info": "Unauthorized access"}, 401, "resetstations_response")
 
-            # Reset toll stations
-            try:
-                result = reset_stations()
-                db.session.commit()
-                return result, 200
-            except Exception as e:
-                db.session.rollback()
-                return {"status": "failed", "info": str(e)}, 500
+            # Proceed to reset toll stations
+            reset_result = reset_stations()
+
+            # Check result and return appropriate response
+            if reset_result.get("status") == "OK":
+                return return_in_format(reset_result, 200, "resetstations_response")
+            else:
+                return return_in_format(reset_result, 500, "resetstations_response")
+
         except Exception as e:
-            return {"status": "failed", "info": f"Unexpected error: {str(e)}"}, 500
+            return return_in_format({"status": "failed", "info": f"Unexpected error: {str(e)}"}, 500, "resetstations_response")
+
         finally:
             db.session.close()
-
 
 class ResetPasses(Resource):
     def post(self):

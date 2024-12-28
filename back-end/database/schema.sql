@@ -15,7 +15,7 @@ CREATE TABLE soft_eng_tolls.`users` (
 CREATE TABLE soft_eng_tolls.`admin` (
   user_id INT NOT NULL,
   PRIMARY KEY (user_id),
-  FOREIGN KEY (user_id) REFERENCES users (user_id)
+  FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE
 );
 
 -- Operator Table
@@ -25,7 +25,7 @@ CREATE TABLE soft_eng_tolls.`operator` (
   operator_name VARCHAR(255) NULL,
   operator_email VARCHAR(100) NOT NULL,
   PRIMARY KEY (user_id),
-  FOREIGN KEY (user_id) REFERENCES users (user_id),
+  FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE,
   CONSTRAINT operator_name_uniq UNIQUE (operator_name)
 );
 
@@ -67,8 +67,8 @@ CREATE TABLE soft_eng_tolls.`pass` (
     tag_operator_id VARCHAR(4) NULL,
     charge DECIMAL(10, 2) NULL,
     PRIMARY KEY (pass_id),
-    FOREIGN KEY (tag_ref) REFERENCES tag (tag_ref),
-    FOREIGN KEY (toll_id) REFERENCES toll (toll_id) 
+    FOREIGN KEY (tag_ref) REFERENCES tag (tag_ref) ON DELETE CASCADE,
+    FOREIGN KEY (toll_id) REFERENCES toll (toll_id) ON DELETE CASCADE
 );
 
 -- Operator Delinquency Table
@@ -85,7 +85,7 @@ CREATE TABLE soft_eng_tolls.`tag_has_operator` (
   user_id INT NOT NULL,
   tag_ref VARCHAR(10) NOT NULL,
   PRIMARY KEY (user_id, tag_ref), 
-  FOREIGN KEY (user_id) REFERENCES operator (user_id),
+  FOREIGN KEY (user_id) REFERENCES operator (user_id) ON DELETE CASCADE,
   FOREIGN KEY (tag_ref) REFERENCES tag (tag_ref) ON DELETE CASCADE
 );
 
@@ -95,7 +95,7 @@ CREATE TABLE soft_eng_tolls.`toll_belongsto_operator` (
   user_id INT NOT NULL,
   PRIMARY KEY (toll_id, user_id),
   FOREIGN KEY (toll_id) REFERENCES toll (toll_id) ON DELETE CASCADE ,
-  FOREIGN KEY (user_id) REFERENCES operator (user_id)
+  FOREIGN KEY (user_id) REFERENCES operator (user_id) ON DELETE CASCADE
 );
 
 -- Trigger for updating tables on pass insertion

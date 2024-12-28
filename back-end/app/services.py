@@ -5,7 +5,7 @@ from app.models import User, Toll, Tag, Pass, Admin, TollBelongsToOperator, Oper
 import traceback
 import jwt
 import datetime
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 import sqlalchemy
 import csv
 from sqlalchemy import and_, func
@@ -207,10 +207,16 @@ def healthcheck_service():
             "error": f"Unexpected error: {str(e)}"
         }
 
+
+import csv
+from sqlalchemy import text
+
 def reset_stations():
     """
-    Resets the toll stations data by clearing the relevant tables and reloading data
+    Resets the toll stations data by clearing the Toll table and reloading data
     from the CSV file located at './app/tollstations2024.csv'.
+    
+    Handles duplicate entries by using `INSERT IGNORE` during insertion.
 
     Returns:
         dict: A status object indicating success or failure.
@@ -218,82 +224,85 @@ def reset_stations():
     try:
         csv_file_path = './app/tollstations2024.csv'
 
-        # Load CSV data
-        with open(csv_file_path, mode='r', encoding='utf-8') as file:
+        # Load CSV data, handling BOM if present
+        with open(csv_file_path, mode='r', encoding='utf-8-sig') as file:
             csv_data = csv.DictReader(file)
-            toll_data = list(csv_data)
+            
+            # Normalize headers by stripping whitespace
+            csv_data.fieldnames = [header.strip() for header in csv_data.fieldnames]
+            
+            # Debug: Print out the headers
+            print(f"Normalized Headers: {csv_data.fieldnames}")
 
-        # Delete all entries from the TollBelongsToOperator table
-        db.session.query(TollBelongsToOperator).delete()
+            # Validate required headers
+            required_headers = [
+                "OpID", "Operator", "TollID", "Name", "PM", "Locality", "Road",
+                "Lat", "Long", "Email", "Price1", "Price2", "Price3", "Price4"
+            ]
+            missing_headers = [header for header in required_headers if header not in csv_data.fieldnames]
+            if missing_headers:
+                raise KeyError(f"Missing headers: {', '.join(missing_headers)}")
 
-        # Process the CSV data
+            # Parse the data into a list
+            toll_data = [dict((k.strip(), v.strip()) for k, v in row.items()) for row in csv_data]
+
+        # Clear the Toll table
+        db.session.query(Toll).delete()
+
+        # Insert data using INSERT IGNORE for duplicate entries
         for row in toll_data:
-            # Check if the toll exists
-            toll = Toll.query.filter_by(toll_id=row["TollID"]).first()
+            try:
+                # Prepare the SQL statement with INSERT IGNORE
+                sql = text("""
+                    INSERT IGNORE INTO toll (
+                        toll_operator_id, operator_name, toll_id, toll_name, PM, locality, road, lat, longitude, toll_email,
+                        Price1, Price2, Price3, Price4
+                    ) VALUES (
+                        :toll_operator_id, :operator_name, :toll_id, :toll_name, :PM, :locality, :road, :lat, :longitude, :toll_email,
+                        :Price1, :Price2, :Price3, :Price4
+                    )
+                """)
 
-            if toll:
-                # Update existing Toll
-                toll.toll_operator_id = row["OpID"]
-                toll.operator_name = row["Operator"]
-                toll.toll_name = row["Name"]
-                toll.PM = row.get("PM")
-                toll.locality = row.get("Locality")
-                toll.road = row.get("Road")
-                toll.lat = float(row["Lat"])
-                toll.longitude = float(row["Long"])
-                toll.toll_email = row["Email"]
-                toll.Price1 = float(row["Price1"])
-                toll.Price2 = float(row["Price2"])
-                toll.Price3 = float(row["Price3"])
-                toll.Price4 = float(row["Price4"])
-            else:
-                # Insert new Toll
-                toll = Toll(
-                    toll_id=row["TollID"],
-                    toll_operator_id=row["OpID"],
-                    operator_name=row["Operator"],
-                    toll_name=row["Name"],
-                    PM=row.get("PM"),
-                    locality=row.get("Locality"),
-                    road=row.get("Road"),
-                    lat=float(row["Lat"]),
-                    longitude=float(row["Long"]),
-                    toll_email=row["Email"],
-                    Price1=float(row["Price1"]),
-                    Price2=float(row["Price2"]),
-                    Price3=float(row["Price3"]),
-                    Price4=float(row["Price4"]),
-                )
-                db.session.add(toll)
-
-            # Insert Toll-Operator relationship
-            toll_operator = TollBelongsToOperator(
-                toll_id=row["TollID"],
-                user_id=get_operator_user_id(row["OpID"]),
-            )
-            db.session.add(toll_operator)
+                # Execute the query with the values
+                db.session.execute(sql, {
+                    'toll_operator_id': row["OpID"],
+                    'operator_name': row["Operator"],
+                    'toll_id': row["TollID"],
+                    'toll_name': row["Name"],
+                    'PM': row["PM"],
+                    'locality': row["Locality"],
+                    'road': row["Road"],
+                    'lat': float(row["Lat"]),
+                    'longitude': float(row["Long"]),
+                    'toll_email': row["Email"],
+                    'Price1': float(row["Price1"]),
+                    'Price2': float(row["Price2"]),
+                    'Price3': float(row["Price3"]),
+                    'Price4': float(row["Price4"]),
+                })
+            except Exception as e:
+                # Log any other errors encountered
+                db.session.rollback()
+                print(f"Error inserting toll station: {e}")
 
         # Commit the transaction if successful
         db.session.commit()
         return {"status": "OK"}
+
     except FileNotFoundError:
         db.session.rollback()
-        return {"status": "failed", "info": "CSV file not found"}, 500
+        return {"status": "failed", "info": "CSV file not found"}
     except KeyError as e:
         db.session.rollback()
-        return {"status": "failed", "info": f"Missing CSV column: {str(e)}"}, 400
+        return {"status": "failed", "info": f"Missing CSV column: {str(e)}"}
     except ValueError as e:
         db.session.rollback()
-        return {"status": "failed", "info": f"Invalid data: {str(e)}"}, 400
-    except sqlalchemy.exc.SQLAlchemyError as e:
-        db.session.rollback()
-        return {"status": "failed", "info": f"Database error: {str(e)}"}, 500
+        return {"status": "failed", "info": f"Invalid data: {str(e)}"}
     except Exception as e:
         db.session.rollback()
-        return {"status": "failed", "info": f"Unexpected error: {str(e)}"}, 500
+        return {"status": "failed", "info": f"Unexpected error: {str(e)}"}
     finally:
         db.session.close()
-
     
 def reset_passes(session=None):
     """
