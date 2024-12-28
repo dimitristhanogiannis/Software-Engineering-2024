@@ -5,7 +5,7 @@ from flask_restful import Resource, reqparse
 from app import api
 from app import db
 from app.models import Admin, User 
-from app.services import login_service, logout_service, healthcheck_service, authenticate, reset_stations, reset_passes, toll_station_passes, pass_analysis, passes_cost, add_passes, charges_by, owedby_service
+from app.services import login_service, logout_service, healthcheck_service, authenticate, reset_stations, reset_passes, toll_station_passes, pass_analysis, passes_cost, add_passes, charges_by, owedby_service, settledebts_service
 import traceback
 from werkzeug.datastructures import FileStorage
 import csv
@@ -553,7 +553,10 @@ class OwedBy(Resource):
 
 
 class SettleDebts(Resource):
-    def post(self, tagOpID, tollOpID, date_from, date_to):
+    def post(self, TagOpID, tollOpID, date_from, date_to):
+        """
+        POST endpoint to settle debts between a tag operator and a specific toll operator in a date range.
+        """
         try:
             # Authenticate request
             auth_response = authenticate()
@@ -566,47 +569,21 @@ class SettleDebts(Resource):
             if not user:
                 return {"message": "User not found"}, 401
 
-            # Get data from service
-            response_data, status_code = owedby_service(
-                tagOpID,
+            # Call the service function (no need for request_data)
+            response_data, status_code = settledebts_service(
+                TagOpID,
+                tollOpID,
                 date_from,
                 date_to,
                 user_id=user_id,
                 is_admin=bool(user.admin)
             )
 
-            # If error response, return it
-            if status_code >= 400:
-                return response_data, status_code
-
-
-            # Check format parameter (default to JSON)
-            format_type = request.args.get('format', 'json').lower()
-
-            if format_type == 'csv':
-                # Convert to CSV
-                if not response_data.get('tOpList'):
-                    return '', 204
-
-                csv_data = convert_to_csv(response_data['tOpList'], response_data)
-                return Response(
-                    csv_data,
-                    mimetype='text/csv',
-                    headers={'Content-Disposition': f'attachment;filename=owedby_{tagOpID}.csv'}
-                )
-            else:
-                return response_data, status_code
-
-        except Exception as e:
-            return {"message": f"Unexpected error: {str(e)}"}, 500
-
-
-
-
             return response_data, status_code
 
         except Exception as e:
             return {"message": f"Unexpected error: {str(e)}"}, 500
+
 
 
 # Προσθήκη των νέων endpoints στην εφαρμογή Flask

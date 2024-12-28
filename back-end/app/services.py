@@ -749,4 +749,58 @@ def owedby_service(tagOpID, date_from, date_to, user_id=None, is_admin=False):
     except Exception as e:
         traceback.print_exc()
         return {"message": f"Internal server error: {str(e)}"}, 500
+    
+
+
+def settledebts_service(TagOpID, tollOpID, date_from, date_to, user_id=None, is_admin=False):
+    """
+    Service function to settle debts for a specific tag operator and toll operator within a date range.
+    """
+    try:
+        # Validate date format
+        try:
+            start_date = datetime.datetime.strptime(date_from, '%Y%m%d')
+            end_date = datetime.datetime.strptime(date_to, '%Y%m%d')
+            end_date = end_date.replace(hour=23, minute=59, second=59, microsecond=99)
+        except ValueError:
+            return {"message": "Invalid date format. Use YYYYMMDD"}, 400
+
+        # Get the user_id for the TagOpID
+        debtor_operator = Operator.query.filter_by(operator_id=TagOpID).first()
+        if not debtor_operator:
+            return {"message": "Tag operator not found"}, 404
+        
+        debtor_user_id = debtor_operator.user_id
+
+        # Check authorization if not admin
+        if not is_admin and user_id != debtor_user_id:
+            return {"message": "Unauthorized access to this tag operator's data"}, 401
+
+        # Delete debts from the operator_delinquency table
+        deleted_rows = (
+            db.session.query(OperatorDelinquency)
+            .filter(
+                OperatorDelinquency.debtor_id == TagOpID,
+                OperatorDelinquency.creditor_id == tollOpID,  # Use tollOpID directly
+                OperatorDelinquency.day >= start_date,
+                OperatorDelinquency.day <= end_date
+            )
+            .delete(synchronize_session=False)
+        )
+
+        db.session.commit()
+
+        return {
+            "message": "Debts successfully settled",
+            "tagOpID": TagOpID,
+            "tollOpID": tollOpID,  # Return the single tollOpID
+            "date_from": date_from,
+            "date_to": date_to,
+            "deleted_rows": deleted_rows
+        }, 200 if deleted_rows > 0 else 204
+
+    except Exception as e:
+        traceback.print_exc()
+        return {"message": f"Internal server error: {str(e)}"}, 500
+
 
