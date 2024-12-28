@@ -10,6 +10,7 @@ import traceback
 from werkzeug.datastructures import FileStorage
 import csv
 import io
+import os
 from flask import request
 
 # Συνάρτηση για τη μετατροπή σε CSV
@@ -106,37 +107,31 @@ class Healthcheck(Resource):
         except Exception as e:
             return {"message": f"Unexpected error: {str(e)}"}, 500
 
-
-
-        
-# Endpoint για επαναφορά των σταθμών διοδίων
 class ResetStations(Resource):
     def post(self):
         try:
-            # Authenticate the request first, only allow admin access
+            # Authenticate and check admin
             auth_response = authenticate()
             if isinstance(auth_response, tuple):
                 return auth_response
-
-            # Check if the user is admin
             user_id = auth_response.get("user_id")
             user = User.query.get(user_id)
             if not user or not user.admin:
-                return {"message": "Unauthorized"}, 401
+                return {"status": "failed", "info": "Unauthorized access"}, 401
 
-            status = reset_stations()
-
-            if status['status'] == 'OK':
-                return jsonify(status), 200
-            else:
-                return jsonify(status), 500  # Return the status dictionary directly with 500 status code
+            # Reset toll stations
+            try:
+                result = reset_stations()
+                db.session.commit()
+                return result, 200
+            except Exception as e:
+                db.session.rollback()
+                return {"status": "failed", "info": str(e)}, 500
         except Exception as e:
-            traceback.print_exc()
-            return {
-                'message': 'An error occurred',
-                'error': str(e),
-                'detailed_error': traceback.format_exc()
-            }, 500
+            return {"status": "failed", "info": f"Unexpected error: {str(e)}"}, 500
+        finally:
+            db.session.close()
+
 
 class ResetPasses(Resource):
     def post(self):

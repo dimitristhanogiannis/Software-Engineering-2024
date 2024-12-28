@@ -1,15 +1,16 @@
 #Εδω θα υλοποιήσουμε όλες τις συναρτήσεις που χρειάζονται τα endpoints για να λειτουργήσουν
 from flask import jsonify, request
 from app import db
-from app.models import User, Toll, Tag, Pass, Admin, TollBelongsToOperator, TagHasOperator, Operator
+from app.models import User, Toll, Tag, Pass, Admin, TollBelongsToOperator, TagHasOperator, Operator, OperatorDelinquency
 import traceback
 import jwt
 import datetime
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 import sqlalchemy
 import csv
 from sqlalchemy import and_, func
 import io
+import os
 
 
 # Secret key for encoding/decoding JWT tokens
@@ -93,7 +94,24 @@ def authenticate():
         return {"message": f"Authentication error: {str(e)}"}, 500
 
 
+def get_operator_user_id(op_id):
+    """
+    Maps the operator ID (OpID) from the CSV file to the corresponding user ID in the database.
 
+    Args:
+        op_id (str): The operator ID from the CSV file.
+
+    Returns:
+        int: The user ID associated with the operator, or raises an exception if not found.
+    """
+    try:
+        operator = Operator.query.filter_by(operator_id=op_id).first()
+        if operator:
+            return operator.user_id
+        else:
+            raise ValueError(f"No user found for OpID: {op_id}")
+    except Exception as e:
+        raise ValueError(f"Error retrieving user ID for OpID {op_id}: {str(e)}")
 
 def login_service(posted_data):
     try:
@@ -190,66 +208,99 @@ def healthcheck_service():
             "dbconnection": "mysql://root@localhost/soft_eng_tolls",
             "error": f"Unexpected error: {str(e)}"
         }
-    
-
 
 def reset_stations():
     """
-    Resets toll stations in the database from the tollstations2024.csv file.
-    Handles duplicate entries by updating existing ones.
+    Resets the toll stations data by clearing the relevant tables and reloading data
+    from the CSV file located at './app/tollstations2024.csv'.
+
+    Returns:
+        dict: A status object indicating success or failure.
     """
     try:
-        # Import new toll stations from CSV
-        with open("./app/tollstations2024.csv", 'r', encoding='utf-8') as file:  # Adjust the file path if needed
-            reader = csv.reader(file)
-            next(reader)  # Skip the header row
+        csv_file_path = './app/tollstations2024.csv'
 
-            for row in reader:
-                try:
-                    toll = Toll(
-                        toll_operator_id=row[0],
-                        operator_name=row[1],
-                        toll_id=row[2],
-                        toll_name=row[3],
-                        PM=row[4],
-                        locality=row[5],
-                        road=row[6],
-                        lat=float(row[7]),
-                        longitude=float(row[8]),
-                        toll_email=row[9],
-                        Price1=float(row[10]),
-                        Price2=float(row[11]),
-                        Price3=float(row[12]),
-                        Price4=float(row[13])
-                    )
-                    db.session.add(toll)
-                    db.session.commit()
-                except sqlalchemy.exc.IntegrityError as e:
-                    db.session.rollback()
-                    if "Duplicate entry" in str(e):
-                        toll_name = row[3]
-                        existing_toll = Toll.query.filter_by(toll_name=toll_name).first()
-                        if existing_toll:
-                            # Update existing_toll attributes with data from row
-                            existing_toll.toll_operator_id = row[0]
-                            # ... update other attributes as needed ...
-                            db.session.commit()
-                            print(f"Updated existing toll station: {toll_name}")
-                    else:
-                        print(f"Error inserting toll station: {row} - {e}")
+        # Load CSV data
+        with open(csv_file_path, mode='r', encoding='utf-8') as file:
+            csv_data = csv.DictReader(file)
+            toll_data = list(csv_data)
 
+        # Delete all entries from the TollBelongsToOperator table
+        db.session.query(TollBelongsToOperator).delete()
+
+        # Process the CSV data
+        for row in toll_data:
+            # Check if the toll exists
+            toll = Toll.query.filter_by(toll_id=row["TollID"]).first()
+
+            if toll:
+                # Update existing Toll
+                toll.toll_operator_id = row["OpID"]
+                toll.operator_name = row["Operator"]
+                toll.toll_name = row["Name"]
+                toll.PM = row.get("PM")
+                toll.locality = row.get("Locality")
+                toll.road = row.get("Road")
+                toll.lat = float(row["Lat"])
+                toll.longitude = float(row["Long"])
+                toll.toll_email = row["Email"]
+                toll.Price1 = float(row["Price1"])
+                toll.Price2 = float(row["Price2"])
+                toll.Price3 = float(row["Price3"])
+                toll.Price4 = float(row["Price4"])
+            else:
+                # Insert new Toll
+                toll = Toll(
+                    toll_id=row["TollID"],
+                    toll_operator_id=row["OpID"],
+                    operator_name=row["Operator"],
+                    toll_name=row["Name"],
+                    PM=row.get("PM"),
+                    locality=row.get("Locality"),
+                    road=row.get("Road"),
+                    lat=float(row["Lat"]),
+                    longitude=float(row["Long"]),
+                    toll_email=row["Email"],
+                    Price1=float(row["Price1"]),
+                    Price2=float(row["Price2"]),
+                    Price3=float(row["Price3"]),
+                    Price4=float(row["Price4"]),
+                )
+                db.session.add(toll)
+
+            # Insert Toll-Operator relationship
+            toll_operator = TollBelongsToOperator(
+                toll_id=row["TollID"],
+                user_id=get_operator_user_id(row["OpID"]),
+            )
+            db.session.add(toll_operator)
+
+        # Commit the transaction if successful
+        db.session.commit()
         return {"status": "OK"}
-
+    except FileNotFoundError:
+        db.session.rollback()
+        return {"status": "failed", "info": "CSV file not found"}, 500
+    except KeyError as e:
+        db.session.rollback()
+        return {"status": "failed", "info": f"Missing CSV column: {str(e)}"}, 400
+    except ValueError as e:
+        db.session.rollback()
+        return {"status": "failed", "info": f"Invalid data: {str(e)}"}, 400
+    except sqlalchemy.exc.SQLAlchemyError as e:
+        db.session.rollback()
+        return {"status": "failed", "info": f"Database error: {str(e)}"}, 500
     except Exception as e:
         db.session.rollback()
-        return {"status": "failed", "error": str(e)}
-    
+        return {"status": "failed", "info": f"Unexpected error: {str(e)}"}, 500
+    finally:
+        db.session.close()
 
     
 def reset_passes(session=None):
     """
-    Resets all pass-related data, deletes dependent collections, 
-    and resets the admin account to default credentials.
+    Resets all pass-related data, deletes dependent collections,
+    clears operator delinquency table, and resets the admin account to default credentials.
 
     Args:
         session (sqlalchemy.orm.Session): An optional session object to use.
@@ -262,9 +313,12 @@ def reset_passes(session=None):
 
         # Delete all passes
         session.query(Pass).delete()
-        
+
         # Delete dependent data
         session.query(Tag).delete()
+
+        # Clear Operator Delinquency table
+        session.query(OperatorDelinquency).delete()
 
         # Reset admin user credentials
         admin_user = session.query(User).join(Admin).first()

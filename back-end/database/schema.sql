@@ -68,11 +68,11 @@ CREATE TABLE soft_eng_tolls.`pass` (
     charge DECIMAL(10, 2) NULL,
     PRIMARY KEY (pass_id),
     FOREIGN KEY (tag_ref) REFERENCES tag (tag_ref),
-    FOREIGN KEY (toll_id) REFERENCES toll (toll_id) ON DELETE CASCADE  -- Modified line
+    FOREIGN KEY (toll_id) REFERENCES toll (toll_id) 
 );
 
 -- Operator Delinquency Table
-CREATE TABLE soft_eng_tolls.`operator_deliquency` (
+CREATE TABLE soft_eng_tolls.`operator_delinquency` (
   debtor_id VARCHAR(4),
   creditor_id VARCHAR(4),
   debt DECIMAL(10, 2),
