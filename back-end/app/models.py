@@ -104,7 +104,7 @@ class Pass(db.Model):
 
 # Operator Delinquency Table
 class OperatorDelinquency(db.Model):
-    __tablename__ = 'operator_deliquency'
+    __tablename__ = 'operator_delinquency'
     debtor_user_id = db.Column(db.Integer, db.ForeignKey('operator.user_id'), primary_key=True)
     creditor_user_id = db.Column(db.Integer, db.ForeignKey('operator.user_id'), primary_key=True)
     debt = db.Column(db.Numeric(10, 2), nullable=False)
