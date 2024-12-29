@@ -13,25 +13,62 @@ import {
 } from '@mui/material';
 import axios from 'axios';
 
-
 const Dashboard = () => {
   const [healthStatus, setHealthStatus] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [resetFeedback, setResetFeedback] = useState('');
   const [passFile, setPassFile] = useState(null);
   const [passesFeedback, setPassesFeedback] = useState('');
-  
+
   const handleHealthCheck = async () => {
     try {
       setIsLoading(true);
-      const response = await axios.get('/admin/healthcheck');
-      setHealthStatus(response.data.status);
+  
+      // Call the healthcheck API
+      const response = await axios.get('http://147.102.131.103:9115/api/admin/healthcheck', {
+        headers: {
+          'X-OBSERVATORY-AUTH': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJleHAiOjE3MzU0Nzc5Njl9.UJBHpTIXeNs2-zbA-bfYQfMKTg-MvPVI5L-YTF7wAwc', // Replace with the actual auth key
+        },
+      });
+  
+      // Ensure the response has data
+      if (response.data && response.data.status) {
+        const { status, n_stations, n_tags, n_passes } = response.data;
+  
+        if (status === 'OK') {
+          setHealthStatus(
+            `Healthy: Stations - ${n_stations}, Tags - ${n_tags}, Passes - ${n_passes}`
+          );
+        } else {
+          setHealthStatus('Health check failed: Database issue detected.');
+        }
+      } else {
+        // Handle unexpected response structure
+        setHealthStatus('Unexpected response structure from health check API.');
+      }
     } catch (error) {
-      setHealthStatus('Failed');
+      // Handle HTTP errors
+      if (error.response) {
+        // Specific error responses from backend
+        if (error.response.status === 401) {
+          setHealthStatus('Unauthorized: Invalid or missing auth key.');
+        } else if (error.response.data && error.response.data.message) {
+          setHealthStatus(`Error: ${error.response.data.message}`);
+        } else {
+          setHealthStatus('Unexpected error response from backend.');
+        }
+      } else if (error.request) {
+        // No response received
+        setHealthStatus('No response from server. Please check the network or backend.');
+      } else {
+        // Other errors
+        setHealthStatus(`Unexpected error: ${error.message}`);
+      }
     } finally {
       setIsLoading(false);
     }
   };
+  
 
   const handleResetStations = async () => {
     try {
@@ -59,10 +96,10 @@ const Dashboard = () => {
 
   const handleFileUpload = async () => {
     if (!passFile) return;
-    
+
     const formData = new FormData();
     formData.append('file', passFile);
-    
+
     try {
       setIsLoading(true);
       const response = await axios.post('/admin/addpasses', formData, {
@@ -79,7 +116,6 @@ const Dashboard = () => {
   };
 
   return (
-
     <Container maxWidth="lg">
       <Grid container spacing={2}>
         {/* System Health Card */}
@@ -101,9 +137,12 @@ const Dashboard = () => {
               {isLoading ? (
                 <CircularProgress size={24} />
               ) : (
-                <Typography variant="subtitle2" color={healthStatus === 'OK' ? 'success.main' : 'error.main'}>
+                <Alert
+                  severity={healthStatus.startsWith('Healthy') ? 'success' : 'error'}
+                  style={{ marginTop: '10px' }}
+                >
                   {healthStatus || 'Not Checked'}
-                </Typography>
+                </Alert>
               )}
             </CardActions>
           </Card>
@@ -193,7 +232,6 @@ const Dashboard = () => {
         </Grid>
       </Grid>
     </Container>
-
   );
 };
 
