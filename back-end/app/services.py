@@ -881,3 +881,31 @@ def operator_pass_summary_service(OpID, start_date, end_date):
     except Exception as e:
         traceback.print_exc()
         return {"message": f"Internal server error: {str(e)}"}, 500
+    
+def get_operator_by_username(username, auth_response):
+    """
+    Service function to retrieve the OpID of the operator based on the username.
+    Checks the authentication and authorization.
+    """
+    try:
+        # Get user info from auth_response
+        user_id = auth_response.get("user_id")
+        user = User.query.get(user_id)
+        if not user:
+            return {"message": "User not found"}, 401
+
+        # Validate operator by operator_name (assuming username corresponds to operator_name)
+        operator = Operator.query.filter_by(operator_name=username).first()
+        if not operator:
+            return {"message": "Operator not found for this username"}, 404
+
+        # Check if the authenticated user is authorized to access this operator's data
+        if not user.admin and user_id != operator.user_id:
+            return {"message": "Unauthorized access to this operator's data"}, 401
+
+        # Return the OpID of the operator
+        return {"OpID": operator.operator_id}, 200
+
+    except Exception as e:
+        traceback.print_exc()
+        return {"message": f"Unexpected error: {str(e)}"}, 500
