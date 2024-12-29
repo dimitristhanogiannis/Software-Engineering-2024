@@ -1,367 +1,260 @@
 import React, { useState } from 'react';
-import { Box, Container, Typography, Tabs, Tab, TextField, Button, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Checkbox, Dialog } from '@mui/material';
-
-
+import {
+  Box,
+  Container,
+  Typography,
+  TextField,
+  Button,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Dialog,
+  Paper,
+} from '@mui/material';
+import axios from 'axios';
 
 const DebtsPage = () => {
-  // ... (keeping all the state declarations and handler functions unchanged)
-  const [currentTab, setCurrentTab] = useState(0);
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [data, setData] = useState([]);
-  const [selectedRows, setSelectedRows] = useState([]);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [selectedDebt, setSelectedDebt] = useState(null);
   const [totalAmount, setTotalAmount] = useState(0);
 
-  // ... (keeping all the handler functions unchanged)
-  const handleTabChange = (event, newValue) => {
-    setCurrentTab(newValue);
-    setData([]);
-  };
+  const handleLoadData = async () => {
+    try {
+      const operatorID = 'AM'; // Replace with dynamic operator ID if needed
+      const formattedDateFrom = new Date(dateFrom).toISOString().slice(0, 10).replace(/-/g, '');
+      const formattedDateTo = new Date(dateTo).toISOString().slice(0, 10).replace(/-/g, '');
 
-  const handleDateChange = (event) => {
-    if (event.target.name === 'from') {
-      setDateFrom(event.target.value);
-    } else {
-      setDateTo(event.target.value);
+      const apiUrl = `http://147.102.131.103:9115/api/owedBy/${operatorID}/${formattedDateFrom}/${formattedDateTo}`;
+
+      alert(`API Call: GET ${apiUrl}`);
+
+      const response = await axios.get(apiUrl, {
+        headers: {
+          'X-OBSERVATORY-AUTH':
+            'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJleHAiOjE3MzU0Nzc5Njl9.UJBHpTIXeNs2-zbA-bfYQfMKTg-MvPVI5L-YTF7wAwc', // Replace with the actual auth key
+        },
+      });
+
+      if (response.status === 200) {
+        const fetchedData = response.data.tOpList;
+
+        const formattedData = fetchedData.map((entry, index) => ({
+          id: index + 1, // Generate unique ID
+          operator: entry.tollOpID,
+          cost: entry.passesCost,
+        }));
+
+        setData(formattedData);
+
+        const total = formattedData.reduce((acc, row) => acc + row.cost, 0);
+        setTotalAmount(total);
+      } else if (response.status === 204) {
+        alert('No data found for the selected period.');
+        setData([]);
+        setTotalAmount(0);
+      }
+    } catch (error) {
+      console.error('Error loading data:', error);
+      if (error.response) {
+        const { status, data } = error.response;
+        switch (status) {
+          case 400:
+            alert(data.message || 'Invalid date format. Use YYYYMMDD.');
+            break;
+          case 401:
+            alert(data.message || 'Unauthorized access.');
+            break;
+          case 404:
+            alert(data.message || 'Operator not found.');
+            break;
+          case 500:
+            alert(data.message || 'Internal server error.');
+            break;
+          default:
+            alert('Unexpected error occurred.');
+        }
+      } else {
+        alert('Network error. Please check your connection.');
+      }
     }
   };
 
-  const handleLoadData = () => {
-    const mockData = [
-      { id: 1, operator: 'OperatorA', passes: 47, cost: 240.00 },
-      { id: 2, operator: 'OperatorB', passes: 10, cost: 100.00 },
-    ];
-    setData(mockData);
-  };
-
-  const handleCheckboxChange = (event, id) => {
-    const newSelectedRows = event.target.checked
-      ? [...selectedRows, id]
-      : selectedRows.filter((rowId) => rowId !== id);
-    setSelectedRows(newSelectedRows);
-
-    const total = newSelectedRows.reduce((acc, rowId) => {
-      const debt = data.find((d) => d.id === rowId);
-      return acc + debt.cost;
-    }, 0);
-    setTotalAmount(total);
-  };
-
-  const handleSelectAllChange = (event) => {
-    if (event.target.checked) {
-      const allIds = data.map((d) => d.id);
-      setSelectedRows(allIds);
-      const total = allIds.reduce((acc, id) => {
-        const debt = data.find((d) => d.id === id);
-        return acc + debt.cost;
-      }, 0);
-      setTotalAmount(total);
-    } else {
-      setSelectedRows([]);
-      setTotalAmount(0);
-    }
-  };
-
-  const handleSettleDebts = () => {
+  const handleSettleDebt = (debt) => {
+    setSelectedDebt(debt);
     setConfirmOpen(true);
   };
 
-  const handleConfirmSettlement = () => {
-    setConfirmOpen(false);
-    setSelectedRows([]);
-    setTotalAmount(0);
-    alert('Debts settled successfully!');
+  const handleConfirmSettlement = async () => {
+    try {
+      const operatorID = 'AM'; // Replace with the tag operator's dynamic ID if needed
+      const tollOperatorID = selectedDebt.operator; // The creditor operator ID
+      const formattedDateFrom = new Date(dateFrom).toISOString().slice(0, 10).replace(/-/g, '');
+      const formattedDateTo = new Date(dateTo).toISOString().slice(0, 10).replace(/-/g, '');
+  
+      // Construct the API URL
+      const apiUrl = `http://147.102.131.103:9115/api/settledebts/${operatorID}/${tollOperatorID}/${formattedDateFrom}/${formattedDateTo}`;
+      alert(`API Call: POST ${apiUrl}`);
+
+      // Make the API call
+      const response = await axios.post(apiUrl, {
+        headers: {
+          'X-OBSERVATORY-AUTH':
+            'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJleHAiOjE3MzU0Nzc5Njl9.UJBHpTIXeNs2-zbA-bfYQfMKTg-MvPVI5L-YTF7wAwc', // Replace with the actual auth key
+        },
+      });
+  
+      if (response.status === 200) {
+        alert('Debt successfully settled!');
+  
+        // Update the UI to remove the settled debt
+        const updatedData = data.filter((d) => d.id !== selectedDebt.id);
+        setData(updatedData);
+        const updatedTotal = updatedData.reduce((acc, row) => acc + row.cost, 0);
+        setTotalAmount(updatedTotal);
+  
+        setSelectedDebt(null);
+        setConfirmOpen(false);
+      } else if (response.status === 204) {
+        alert('No debts were found to settle.');
+        setConfirmOpen(false);
+      }
+    } catch (error) {
+      console.error('Error settling debt:', error);
+      if (error.response) {
+        const { status, data } = error.response;
+        switch (status) {
+          case 400:
+            alert(data.message || 'Invalid date format. Use YYYYMMDD.');
+            break;
+          case 401:
+            alert(data.message || 'Unauthorized access.');
+            break;
+          case 404:
+            alert(data.message || 'Operator not found.');
+            break;
+          case 500:
+            alert(data.message || 'Internal server error.');
+            break;
+          default:
+            alert('Unexpected error occurred.');
+        }
+      } else {
+        alert('Network error. Please check your connection.');
+      }
+    }
   };
 
   const handleCloseDialog = () => {
     setConfirmOpen(false);
+    setSelectedDebt(null);
   };
 
   return (
-    <Container maxWidth="md">
-      {/* Title Section */}
-      <Box mt={4} mb={2}>
-        <Typography 
-          variant="h5" 
-          sx={{
-            color: '#333',
-            fontFamily: 'Arial, sans-serif',
-            fontWeight: 'bold',
-            textShadow: '1px 1px 2px rgba(0, 0, 0, 0.2)',
-          }}
-        >
-          Debts & Payments
-        </Typography>
-        <Typography 
-          variant="body1" 
-          sx={{
-            color: '#666',
-            fontFamily: 'Arial, sans-serif',
-            textShadow: '1px 1px 2px rgba(0, 0, 0, 0.1)',
-          }}
-        >
-          View and settle toll debts
-        </Typography>
-      </Box>
-
-      {/* Tabs Section */}
-      <Tabs 
-        value={currentTab} 
-        onChange={handleTabChange} 
-        sx={{ 
-          backgroundColor: 'rgba(0, 0, 0, 0.05)', 
-          borderRadius: '4px',
-          marginBottom: '20px'
-        }}
-      >
-        <Tab label="Owed To Me" sx={{ color: '#333' }} />
-        <Tab label="Owed By Me" sx={{ color: '#333' }} />
-      </Tabs>
-
-      {/* Date Filters and Load Data */}
-      <Box 
-        display="flex" 
-        gap={2}
-        alignItems="center" 
-        mt={2} 
-        mb={3}
-      >
-        <TextField
-          label="Date From"
-          type="date"
-          name="from"
-          value={dateFrom}
-          onChange={handleDateChange}
-          InputLabelProps={{ shrink: true }}
-          sx={{ bgcolor: 'white', borderRadius: 1 }}
-        />
-        <TextField
-          label="Date To"
-          type="date"
-          name="to"
-          value={dateTo}
-          onChange={handleDateChange}
-          InputLabelProps={{ shrink: true }}
-          sx={{ bgcolor: 'white', borderRadius: 1 }}
-        />
-        <Button 
-          variant="contained" 
-          color="primary" 
-          onClick={handleLoadData}
-          sx={{ height: '56px' }}
-        >
-          Load Data
-        </Button>
-      </Box>
-
-      {/* Enhanced Table Section with Thinner Rows */}
-      <Box 
-        sx={{
-          position: 'relative',
-          borderRadius: '8px',
-          overflow: 'hidden',
-          boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
-        }}
-      >
-        {/* Semi-transparent white background */}
-        <Box
-          sx={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            bgcolor: 'rgba(255, 255, 255, 0.9)',
-            borderRadius: '8px',
-          }}
-        />
-        
-        <TableContainer
-          sx={{
-            position: 'relative',
-            borderRadius: '8px',
-            '& .MuiTableCell-root': {
-              borderColor: 'rgba(224, 224, 224, 0.8)',
-              // Reduced padding for more compact rows
-              padding: '8px 16px',
-              // Reduced line height for more compact text
-              lineHeight: 1.2,
-              fontSize: '0.875rem',
-            },
-            // Remove bottom border from the last row
-            '& .MuiTableBody-root .MuiTableRow-root:last-child .MuiTableCell-root': {
-              borderBottom: 'none',
-            },
-          }}
-        >
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell 
-                  sx={{ 
-                    bgcolor: '#1976d2',
-                    color: 'white',
-                    width: '48px',
-                    padding: '8px 16px',
-                  }}
-                >
-                  <Checkbox
-                    checked={selectedRows.length === data.length}
-                    onChange={handleSelectAllChange}
-                    sx={{
-                      color: 'white',
-                      '&.Mui-checked': {
-                        color: 'white',
-                      },
-                      padding: 0,
-                    }}
-                  />
-                </TableCell>
-                <TableCell 
-                  sx={{ 
-                    bgcolor: '#1976d2',
-                    color: 'white',
-                    fontWeight: 'bold',
-                    padding: '8px 16px',
-                  }}
-                >
-                  Operator
-                </TableCell>
-                <TableCell 
-                  sx={{ 
-                    bgcolor: '#1976d2',
-                    color: 'white',
-                    fontWeight: 'bold',
-                    padding: '8px 16px',
-                  }}
-                >
-                  # Passes
-                </TableCell>
-                <TableCell 
-                  sx={{ 
-                    bgcolor: '#1976d2',
-                    color: 'white',
-                    fontWeight: 'bold',
-                    padding: '8px 16px',
-                  }}
-                >
-                  Cost
-                </TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {data.map((row) => (
-                <TableRow 
-                  key={row.id}
-                  sx={{
-                    '&:hover': {
-                      bgcolor: 'rgba(25, 118, 210, 0.04)',
-                    },
-                    // Reduced height for table rows
-                    height: '40px',
-                  }}
-                >
-                  <TableCell>
-                    <Checkbox
-                      checked={selectedRows.includes(row.id)}
-                      onChange={(e) => handleCheckboxChange(e, row.id)}
-                      sx={{ padding: 0 }}
-                    />
-                  </TableCell>
-                  <TableCell sx={{ fontWeight: 500 }}>{row.operator}</TableCell>
-                  <TableCell>{row.passes}</TableCell>
-                  <TableCell>€{row.cost.toFixed(2)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </Box>
-
-      {/* Total Selected Section */}
-      <Box 
-        display="flex" 
-        justifyContent="space-between" 
-        alignItems="center"
-        mt={3} 
-        p={2}
-        sx={{ 
-          bgcolor: 'rgba(255, 255, 255, 0.9)',
-          borderRadius: '8px',
-          boxShadow: '0 2px 4px rgba(0, 0, 0, 0.05)',
-        }}
-      >
-        <Typography 
-          sx={{ 
-            color: '#333',
-            fontWeight: 500,
-          }}
-        >
-          Total Selected: €{totalAmount.toFixed(2)}
-        </Typography>
-        <Button 
-          variant="contained" 
-          color="secondary" 
-          onClick={handleSettleDebts}
-          sx={{
-            textTransform: 'none',
-            fontWeight: 500,
-          }}
-        >
-          Settle Selected Debts
-        </Button>
-      </Box>
-
-      {/* Confirmation Dialog */}
-      <Dialog 
-        open={confirmOpen} 
-        onClose={handleCloseDialog}
-        PaperProps={{
-          sx: {
-            borderRadius: '8px',
-            p: 2,
-          },
-        }}
-      >
-        <Box p={2}>
-          <Typography 
-            variant="h6" 
-            sx={{ 
-              mb: 2,
-              color: '#333',
-              fontWeight: 'bold',
-            }}
-          >
-            Confirm Payment
+    <>
+      <Container maxWidth="md">
+        <Box mt={4} mb={2}>
+          <Typography variant="h5" sx={{ fontWeight: 'bold', color: '#333' }}>
+            Debts & Payments
           </Typography>
-          <Typography sx={{ color: '#666' }}>
-            Paying {selectedRows.length} debts totaling €{totalAmount.toFixed(2)}?
+          <Typography variant="body1" sx={{ color: '#666' }}>
+            View and settle toll debts.
           </Typography>
-          <Box 
-            mt={3}
-            display="flex"
-            gap={1}
-            justifyContent="flex-end"
-          >
-            <Button 
-              onClick={handleCloseDialog}
-              sx={{ textTransform: 'none' }}
-            >
-              Cancel
-            </Button>
-            <Button 
-              onClick={handleConfirmSettlement} 
-              variant="contained"
-              color="primary"
-              sx={{ textTransform: 'none' }}
-            >
-              Confirm
-            </Button>
-          </Box>
         </Box>
-      </Dialog>
-    </Container>
+
+        <Box display="flex" alignItems="center" mt={2} mb={2} gap={2}>
+          <TextField
+            label="Date From"
+            type="date"
+            value={dateFrom}
+            onChange={(e) => setDateFrom(e.target.value)}
+            InputLabelProps={{ shrink: true }}
+          />
+          <TextField
+            label="Date To"
+            type="date"
+            value={dateTo}
+            onChange={(e) => setDateTo(e.target.value)}
+            InputLabelProps={{ shrink: true }}
+          />
+          <Button variant="contained" color="primary" onClick={handleLoadData}>
+            Load Data
+          </Button>
+        </Box>
+
+        <Paper elevation={3} sx={{ padding: '16px', backgroundColor: '#fff' }}>
+          <TableContainer>
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell
+                    align="center"
+                    sx={{ maxWidth: '150px', wordWrap: 'break-word', fontWeight: 'bold' }}
+                  >
+                    Operator
+                  </TableCell>
+                  <TableCell
+                    align="center"
+                    sx={{ maxWidth: '150px', wordWrap: 'break-word', fontWeight: 'bold' }}
+                  >
+                    Cost
+                  </TableCell>
+                  <TableCell
+                    align="right"
+                    sx={{ maxWidth: '100px', wordWrap: 'break-word', fontWeight: 'bold' }}
+                  >
+                    Action
+                  </TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {data.map((row) => (
+                  <TableRow key={row.id}>
+                    <TableCell align="center">{row.operator}</TableCell>
+                    <TableCell align="center">€{row.cost.toFixed(2)}</TableCell>
+                    <TableCell align="right">
+                      <Button
+                        variant="contained"
+                        color="primary"
+                        size="small"
+                        onClick={() => handleSettleDebt(row)}
+                      >
+                        Settle Debt
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </Paper>
+
+        <Box display="flex" justifyContent="flex-end" mt={2}>
+          <Typography>Total: €{totalAmount.toFixed(2)}</Typography>
+        </Box>
+
+        <Dialog open={confirmOpen} onClose={handleCloseDialog}>
+          <Box p={3}>
+            <Typography variant="h6">Confirm Payment</Typography>
+            <Typography>
+              Pay €{selectedDebt ? selectedDebt.cost.toFixed(2) : 0} to{' '}
+              {selectedDebt ? selectedDebt.operator : ''}?
+            </Typography>
+            <Box mt={2} display="flex" gap={1}>
+              <Button onClick={handleConfirmSettlement} color="primary">
+                Confirm
+              </Button>
+              <Button onClick={handleCloseDialog}>Cancel</Button>
+            </Box>
+          </Box>
+        </Dialog>
+      </Container>
+    </>
   );
 };
 

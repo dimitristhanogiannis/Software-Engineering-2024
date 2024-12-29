@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import axios from 'axios';
 import {
   Card,
   CardContent,
@@ -17,66 +18,77 @@ import {
 
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css'; // Ensure Leaflet's default styles
-
-// Import clustering
 import MarkerClusterGroup from 'react-leaflet-cluster';
-
-// Leaflet imports for icons
 import { Icon } from 'leaflet';
 
-// Custom Icon for single markers
-const customIcon = new Icon({
-  iconUrl: '/assets/marker.png', // Path to your local marker image
-   iconSize: [33, 60],
+// Icons for owned and external tolls
+const ownedTollIcon = new Icon({
+  iconUrl: '/assets/mytollMarker.png', // Replace with actual path
+  iconSize: [33, 60],
+});
+
+const externalTollIcon = new Icon({
+  iconUrl: '/assets/otherMarker.png', // Replace with actual path
+  iconSize: [33, 60],
 });
 
 const InteractiveMapPage = () => {
-  // Filters
   const [filters, setFilters] = useState({
     fromDate: '',
     toDate: '',
-    operator: ''
+    operator: 'operator1', // Default operator, adjust based on session state
   });
 
-  // Example station data
-  const [stations, setStations] = useState([
-    {
-      id: 1,
-      name: 'Station 1',
-      position: { lat: 37.9838, lng: 23.7275 },
-      details: 'Details about station 1'
-    },
-    {
-      id: 2,
-      name: 'Station 2',
-      position: { lat: 37.9749, lng: 23.7355 },
-      details: 'Details about station 2'
+  const [stations, setStations] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  const handleApplyFilters = async () => {
+    const { fromDate, toDate, operator } = filters;
+
+    if (!fromDate || !toDate || !operator) {
+      alert('Please select a date range and operator.');
+      return;
     }
-  ]);
 
-  // Markers shown on the map after filtering
-  const [filteredMarkers, setFilteredMarkers] = useState(stations);
+    setLoading(true);
 
-  // Which marker is selected or hovered over
-  const [selectedMarker, setSelectedMarker] = useState(null);
+    try {
+      const response = await axios.get(
+        `/operatorPassSummary/${operator}/${fromDate}/${toDate}`
+      );
 
-  useEffect(() => {
-    // Simple example: no actual filtering logic yet
-    // but here is where you'd filter based on dates/operator
-    setFilteredMarkers(stations);
-  }, [filters, stations]);
+      const data = response.data;
 
-  const handleApplyFilters = () => {
-    // Update filtering logic here if needed
-    setFilteredMarkers(stations);
+      if (data.tollStations) {
+        // Parse response to map stations
+        const mappedStations = data.tollStations.map((station, index) => ({
+          id: index,
+          name: station.stationName,
+          position: { lat: station.lat, lng: station.long },
+          isOwned: station.stationOperator === operator,
+          details: `
+            Operator: ${station.stationOperator}
+            Passes: ${station.nPasses}
+            Charges: €${station.totalPassCharge.toFixed(2)}
+          `,
+          icon: station.stationOperator === operator ? ownedTollIcon : externalTollIcon,
+        }));
+
+        setStations(mappedStations);
+      } else {
+        alert('No data available for the selected filters.');
+        setStations([]);
+      }
+    } catch (error) {
+      console.error(error);
+      alert('Error loading data. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleMarkerClick = (marker) => {
-    setSelectedMarker(marker);
-  };
-
-  const handleStationClick = (station) => {
-    setSelectedMarker(station);
+    alert(`You clicked on ${marker.name}`);
   };
 
   return (
@@ -118,24 +130,13 @@ const InteractiveMapPage = () => {
               <MenuItem value="operator2">Operator 2</MenuItem>
             </Select>
           </FormControl>
-          <Button variant="contained" onClick={handleApplyFilters}>
-            Apply
+          <Button
+            variant="contained"
+            onClick={handleApplyFilters}
+            disabled={loading}
+          >
+            {loading ? 'Loading...' : 'Load Data'}
           </Button>
-
-          <Divider sx={{ marginTop: 2 }} />
-
-          <Typography variant="h6" sx={{ marginTop: 2 }}>Stations</Typography>
-          <List>
-            {stations.map((station) => (
-              <ListItem
-                button
-                key={station.id}
-                onClick={() => handleStationClick(station)}
-              >
-                {station.name}
-              </ListItem>
-            ))}
-          </List>
         </CardContent>
       </Card>
 
@@ -143,44 +144,34 @@ const InteractiveMapPage = () => {
       <Box sx={{ flexGrow: 1, height: '100%' }}>
         <MapContainer
           center={[37.9838, 23.7275]} // Athens, Greece
-          zoom={12}
+          zoom={10}
           style={{
             width: '100%',
             height: '100%',
           }}
         >
-          {/* OpenStreetMap Tile Layer */}
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">
               OpenStreetMap</a> contributors'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
 
-          {/* Marker Cluster Group with default icons */}
           <MarkerClusterGroup chunkedLoading>
-            {filteredMarkers.map((marker) => (
+            {stations.map((station) => (
               <Marker
-                key={marker.id}
-                position={marker.position}
-                icon={customIcon}
+                key={station.id}
+                position={station.position}
+                icon={station.icon}
                 eventHandlers={{
-                  click: () => handleMarkerClick(marker),
-                  mouseover: (e) => {
-                    // Open popup on hover
-                    e.target.openPopup();
-                  },
-                  mouseout: (e) => {
-                    // Close popup when not hovering
-                    e.target.closePopup();
-                  },
+                  click: () => handleMarkerClick(station),
                 }}
               >
-                {selectedMarker && selectedMarker.id === marker.id ? (
-                  <Popup>{marker.details}</Popup>
-                ) : (
-                  // Even if not selected, we can still show the popup on hover
-                  <Popup>{marker.details}</Popup>
-                )}
+                <Popup>
+                  <Typography variant="body1">
+                    <strong>{station.name}</strong>
+                  </Typography>
+                  <Typography variant="body2">{station.details}</Typography>
+                </Popup>
               </Marker>
             ))}
           </MarkerClusterGroup>
