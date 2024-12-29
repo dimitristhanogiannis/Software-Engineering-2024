@@ -1,2 +1,3 @@
 @echo off
-py se2426.py %*
+py "%~dp0se2426.py" %*
+
