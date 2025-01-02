@@ -11,15 +11,7 @@ const FooterComponent = () => {
         © 2024 Toll Interoperability. All rights reserved.
       </Typography>
 
-      {/* Footer Buttons */}
-      <Box sx={{ display: 'flex', gap: 2 }}>
-        <Button href="/docs" variant="text" size="small" sx={{ color: 'black' }}>
-          Documentation
-        </Button>
-        <Button href="/contact" variant="text" size="small" sx={{ color: 'black' }}>
-          Contact
-        </Button>
-      </Box>
+
     </Box>
   );
 };

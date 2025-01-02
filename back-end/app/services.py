@@ -58,6 +58,7 @@ def decode_token(token):
     
 
 
+
 def authenticate():
     """
     Authenticates requests using JWT tokens from the X-OBSERVATORY-AUTH header.
@@ -90,6 +91,7 @@ def authenticate():
 
     except Exception as e:
         return {"message": f"Authentication error: {str(e)}"}, 500
+    
 
 
 def get_operator_user_id(op_id):
@@ -145,8 +147,13 @@ def logout_service(auth_header):
         if not auth_header:
             return {"message": "Missing authentication header"}, 401
 
-        # Extract token from header
-        token = auth_header.replace("Bearer ", "")
+        # Check if the token is empty
+        token = auth_header.strip()  # Strip any surrounding whitespaces
+        if not token:
+            return {"message": "Empty token provided"}, 400  # Return 400 for empty token
+
+        # Proceed with the usual processing if token is present
+        token = token.replace("Bearer ", "")
         decoded_data = decode_token(token)
 
         if isinstance(decoded_data, tuple):  # If decoding failed, it will return a tuple with an error message and code
@@ -176,16 +183,19 @@ def logout_service(auth_header):
         }, 500
 
 
+
 def healthcheck_service():
     """
     This function performs the actual healthcheck logic, querying the database 
     to count the number of toll stations, tags, and passes.
     """
     try:
+        # Query the database to get the counts of toll stations, tags, and passes
         n_stations = db.session.query(Toll).count()
         n_tags = db.session.query(Tag).count()
         n_passes = db.session.query(Pass).count()
 
+        # If everything is successful, return status OK along with dbconnection and counts
         return {
             "status": "OK",
             "dbconnection": "mysql://root@localhost/soft_eng_tolls",
@@ -195,21 +205,20 @@ def healthcheck_service():
         }
 
     except SQLAlchemyError as e:
+        # In case of a database error, return failed status and dbconnection, with error message
         return {
             "status": "failed",
             "dbconnection": "mysql://root@localhost/soft_eng_tolls",
             "error": f"Database error: {str(e)}"
         }
     except Exception as e:
+        # In case of an unexpected error, return failed status and dbconnection, with error message
         return {
             "status": "failed",
             "dbconnection": "mysql://root@localhost/soft_eng_tolls",
             "error": f"Unexpected error: {str(e)}"
         }
 
-
-import csv
-from sqlalchemy import text
 
 def reset_stations():
     """
@@ -881,3 +890,46 @@ def operator_pass_summary_service(OpID, start_date, end_date):
     except Exception as e:
         traceback.print_exc()
         return {"message": f"Internal server error: {str(e)}"}, 500
+    
+def get_operator_by_username(username, auth_response):
+    """
+    Service function to retrieve the OpID based on the username.
+    Returns:
+    - For operators: their OpID
+    - For admins: "admin"
+    - For other users: unauthorized access error
+    
+    Args:
+        username (str): Username to look up
+        auth_response (dict): Authentication response containing user_id
+        
+    Returns:
+        tuple: (response_dict, status_code)
+    """
+    try:
+        # Get authenticated user info from auth_response
+        auth_user_id = auth_response.get("user_id")
+        auth_user = User.query.get(auth_user_id)
+        if not auth_user:
+            return {"message": "Authenticated user not found"}, 401
+
+        # Find the requested user by username
+        requested_user = User.query.filter_by(username=username).first()
+        if not requested_user:
+            return {"message": "Requested user not found"}, 404
+
+        # Check if the authenticated user is authorized to access this data
+        if auth_user.user_id != requested_user.user_id and not auth_user.admin:
+            return {"message": "Unauthorized access"}, 401
+
+        # Check user type and return appropriate response
+        if requested_user.admin:
+            return {"OpID": "admin"}, 200
+        elif requested_user.operator:
+            return {"OpID": requested_user.operator.operator_id}, 200
+        else:
+            return {"message": "User is neither an operator nor an admin"}, 401
+
+    except Exception as e:
+        traceback.print_exc()
+        return {"message": f"Unexpected error: {str(e)}"}, 500

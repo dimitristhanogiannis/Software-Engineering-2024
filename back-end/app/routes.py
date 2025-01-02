@@ -5,7 +5,7 @@ from flask_restful import Resource, reqparse
 from app import api
 from app import db
 from app.models import Admin, User , Operator
-from app.services import login_service, logout_service, healthcheck_service, authenticate, reset_stations, reset_passes, toll_station_passes, pass_analysis, passes_cost, add_passes, charges_by, owedby_service, settledebts_service, operator_pass_summary_service
+from app.services import login_service, logout_service, healthcheck_service, authenticate, reset_stations, reset_passes, toll_station_passes, pass_analysis, passes_cost, add_passes, charges_by, owedby_service, settledebts_service, operator_pass_summary_service, get_operator_by_username
 import traceback
 from werkzeug.datastructures import FileStorage
 import csv
@@ -152,7 +152,7 @@ class Logout(Resource):
         try:
             token = request.headers.get('X-OBSERVATORY-AUTH')
             if not token:
-                return return_in_format({"message": "Missing token"}, 401, "logout_response")
+                return return_in_format({"message": "Missing token"}, 400, "logout_response")
 
             # Call logout_service and check its response
             logout_response = logout_service(token)
@@ -686,6 +686,43 @@ class OperatorPassSummary(Resource):
         except Exception as e:
             traceback.print_exc()
             return {"message": f"Unexpected error: {str(e)}"}, 500
+        
+class OperatorByUsername(Resource):
+    def get(self, username):
+        """
+        GET endpoint to retrieve the OpID of the operator based on the provided username in the URL.
+        Requires a valid authentication token in the header. Returns data in JSON or CSV format.
+        """
+        try:
+            # Authenticate request
+            auth_response = authenticate()
+            if isinstance(auth_response, tuple):
+                return auth_response
+
+            # Call the service function to get the operator's OpID
+            response_data, status_code = get_operator_by_username(username, auth_response)
+            
+            # Check the format query parameter (default to 'json')
+            format_type = request.args.get('format', 'json').lower()
+
+            if format_type == 'csv':
+                # Remove 'OpID' from the response data to avoid duplication
+                operator_data = {"OpID": response_data["OpID"]}  # The 'OpID' is added in extra_data
+                csv_data = convert_to_csv([operator_data], extra_data=None)
+
+                # Return the CSV data as a response with appropriate headers
+                return Response(
+                    csv_data,
+                    mimetype='text/csv',
+                    headers={'Content-Disposition': f'attachment;filename=operator_{username}_OpID.csv'}
+                )
+            else:
+                # Return JSON by default
+                return response_data, status_code
+
+        except Exception as e:
+            traceback.print_exc()
+            return {"message": f"Unexpected error: {str(e)}"}, 500
 
 # Προσθήκη των νέων endpoints στην εφαρμογή Flask
 
@@ -702,3 +739,4 @@ api.add_resource(ChargesBy, "/api/chargesBy/<string:tollOpID>/<string:date_from>
 api.add_resource(OwedBy, "/api/owedBy/<string:tagOpID>/<string:date_from>/<string:date_to>")
 api.add_resource(SettleDebts, "/api/settleDebts/<string:TagOpID>/<string:tollOpID>/<string:date_from>/<string:date_to>")
 api.add_resource(OperatorPassSummary, "/api/operatorPassSummary/<string:OpID>/<string:date_from>/<string:date_to>")
+api.add_resource(OperatorByUsername, "/api/operatorID/<string:username>")
