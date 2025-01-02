@@ -180,22 +180,36 @@ class Healthcheck(Resource):
 
             # Check if authenticate() returns an error response
             if isinstance(auth_response, tuple):
-                return return_in_format(auth_response[0], auth_response[1], "healthcheck_response")
+                return return_in_format(self._generate_failed_response(), 401, "healthcheck_response")
 
             # Check if the authenticated user is an admin
             user_id = auth_response.get("user_id")
             user = User.query.get(user_id)
             if not user or not user.admin:
-                return return_in_format({"message": "Unauthorized"}, 401, "healthcheck_response")
+                return return_in_format(self._generate_failed_response(), 401, "healthcheck_response")
 
             # Proceed with healthcheck
             status = healthcheck_service()
 
-            # Return the response with appropriate status code
+            # If status is failed, return 401 with the same structure
+            if status["status"] == "failed":
+                return return_in_format(self._generate_failed_response(), 401, "healthcheck_response")
+
+            # Otherwise return successful status with 200
             return return_in_format(status, 200, "healthcheck_response")
 
         except Exception as e:
-            return return_in_format({"message": f"Unexpected error: {str(e)}"}, 500, "healthcheck_response")
+            # Return failed status with 401 and the required structure in case of unexpected error
+            return return_in_format(self._generate_failed_response(), 401, "healthcheck_response")
+
+    def _generate_failed_response(self):
+        """
+        Helper function to return the failed response structure.
+        """
+        return {
+            "status": "failed",
+            "dbconnection": "mysql://root@localhost/soft_eng_tolls"
+        }
 
 
 class ResetStations(Resource):
