@@ -53,7 +53,6 @@ const DebtsPage = () => {
       }
 
       const apiUrl = `http://localhost:9115/api/owedBy/${operator}/${formattedDateFrom}/${formattedDateTo}`;
-      alert(`API Call: GET ${apiUrl}`);
 
       const response = await axios.get(apiUrl, {
         headers: {
@@ -103,7 +102,6 @@ const DebtsPage = () => {
       }
 
       const apiUrl = `http://localhost:9115/api/settleDebts/${operator}/${tollOperatorID}/${formattedDateFrom}/${formattedDateTo}`;
-      alert(`API Call: POST ${apiUrl}`);
 
       const response = await axios.post(apiUrl, {}, {
         headers: {
@@ -215,7 +213,7 @@ const DebtsPage = () => {
         </Paper>
 
         <Box display="flex" justifyContent="flex-end" mt={2}>
-          <Typography>Total: €{totalAmount.toFixed(2)}</Typography>
+          <Typography sx={{  color: 'black', fontSize: '1.5rem' }}>Total: €{totalAmount.toFixed(2)}</Typography>
         </Box>
 
         <Dialog open={confirmOpen} onClose={handleCloseDialog}>

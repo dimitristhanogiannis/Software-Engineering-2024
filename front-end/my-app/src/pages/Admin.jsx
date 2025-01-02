@@ -10,6 +10,7 @@ import {
   TextField,
   Alert,
   CircularProgress,
+  Backdrop,
 } from '@mui/material';
 import axios from 'axios';
 
@@ -23,177 +24,91 @@ const Dashboard = () => {
   const handleHealthCheck = async () => {
     try {
       setIsLoading(true);
-      alert('Calling API: http://localhost:9115/api/admin/healthcheck');
-
-      // Retrieve the token from sessionStorage
       const token = sessionStorage.getItem('authToken');
-
-      // Check if the token exists
       if (!token) {
         throw new Error('No authentication token found. Please log in.');
       }
 
-      // Make the API call with the stored token
       const response = await axios.get('http://localhost:9115/api/admin/healthcheck', {
         headers: {
-          'X-OBSERVATORY-AUTH': token, // Use the dynamically retrieved token
+          'X-OBSERVATORY-AUTH': token,
         },
       });
 
-      // Ensure the response has data
-      if (response.data && response.data.status) {
-        const { status, n_stations, n_tags, n_passes } = response.data;
-
-        if (status === 'OK') {
-          setHealthStatus(
-            `Healthy: Stations - ${n_stations}, Tags - ${n_tags}, Passes - ${n_passes}`
-          );
-        } else {
-          setHealthStatus('Health check failed: Database issue detected.');
-        }
+      if (response.data && response.data.status === 'OK') {
+        const { n_stations, n_tags, n_passes } = response.data;
+        setHealthStatus(
+          `Healthy: Stations - ${n_stations}, Tags - ${n_tags}, Passes - ${n_passes}`
+        );
       } else {
-        // Handle unexpected response structure
-        setHealthStatus('Unexpected response structure from health check API.');
+        setHealthStatus('Health check failed: Database issue detected.');
       }
     } catch (error) {
-      // Handle HTTP errors
-      if (error.response) {
-        // Specific error responses from backend
-        if (error.response.status === 401) {
-          setHealthStatus('Unauthorized: Invalid or missing auth key.');
-        } else if (error.response.data && error.response.data.message) {
-          setHealthStatus(`Error: ${error.response.data.message}`);
-        } else {
-          setHealthStatus('Unexpected error response from backend.');
-        }
-      } else if (error.request) {
-        // No response received
-        setHealthStatus('No response from server. Please check the network or backend.');
-      } else {
-        // Other errors
-        setHealthStatus(`Unexpected error: ${error.message}`);
-      }
+      setHealthStatus('Error occurred during health check.');
     } finally {
       setIsLoading(false);
     }
   };
-
 
   const handleResetStations = async () => {
     try {
       setIsLoading(true);
-
-      // Alert the user about the API call
-      alert('Calling API: http://localhost:9115/api/admin/resetstations');
-
-      // Retrieve the token from sessionStorage
       const token = sessionStorage.getItem('authToken');
-
-      // Check if the token exists
       if (!token) {
         throw new Error('No authentication token found. Please log in.');
       }
 
-      // Make the API call with the stored token
       const response = await axios.post(
         'http://localhost:9115/api/admin/resetstations',
-        {}, // Send an empty object as the POST body
+        {},
         {
           headers: {
-            'X-OBSERVATORY-AUTH': token, // Use the dynamically retrieved token
+            'X-OBSERVATORY-AUTH': token,
           },
         }
       );
 
-      // Check the response and update feedback
-      if (response.data.status === "OK") {
+      if (response.data.status === 'OK') {
         setResetFeedback('Stations reset successful.');
-      } else if (response.data.status === "failed" && response.data.info) {
-        setResetFeedback(`Error: ${response.data.info}`);
       } else {
-        setResetFeedback('Unexpected response from the server.');
+        setResetFeedback('Error occurred during reset.');
       }
     } catch (error) {
-      // Handle errors
-      if (error.response) {
-        // Server responded with an error
-        if (error.response.status === 401) {
-          setResetFeedback('Unauthorized: Invalid or missing auth key.');
-        } else {
-          setResetFeedback(
-            `Error: ${error.response.data.info || 'Unexpected server error.'}`
-          );
-        }
-      } else if (error.request) {
-        // No response from the server
-        setResetFeedback('No response from the server. Please check your network or backend.');
-      } else {
-        // Other errors
-        setResetFeedback(`Unexpected error: ${error.message}`);
-      }
+      setResetFeedback('Error occurred during reset.');
     } finally {
       setIsLoading(false);
     }
   };
-
 
   const handleResetPasses = async () => {
     try {
       setIsLoading(true);
-
-      // Alert the user about the API call
-      alert('Calling API: http://localhost:9115/api/admin/resetpasses');
-
-      // Retrieve the token from sessionStorage
       const token = sessionStorage.getItem('authToken');
-
-      // Check if the token exists
       if (!token) {
         throw new Error('No authentication token found. Please log in.');
       }
 
-      // Make the API call with the stored token
       const response = await axios.post(
         'http://localhost:9115/api/admin/resetpasses',
-        {}, // Send an empty object as the POST body
+        {},
         {
           headers: {
-            'X-OBSERVATORY-AUTH': token, // Use the dynamically retrieved token
+            'X-OBSERVATORY-AUTH': token,
           },
         }
       );
 
-      // Check the response and update feedback
-      if (response.data.status === "OK") {
+      if (response.data.status === 'OK') {
         setResetFeedback('Passes reset successful.');
-      } else if (response.data.status === "failed" && response.data.info) {
-        setResetFeedback(`Error: ${response.data.info}`);
       } else {
-        setResetFeedback('Unexpected response from the server.');
+        setResetFeedback('Error occurred during reset.');
       }
     } catch (error) {
-      // Handle errors
-      if (error.response) {
-        // Server responded with an error
-        if (error.response.status === 401) {
-          setResetFeedback('Unauthorized: Invalid or missing auth key.');
-        } else {
-          setResetFeedback(
-            `Error: ${error.response.data.info || 'Unexpected server error.'}`
-          );
-        }
-      } else if (error.request) {
-        // No response from the server
-        setResetFeedback('No response from the server. Please check your network or backend.');
-      } else {
-        // Other errors
-        setResetFeedback(`Unexpected error: ${error.message}`);
-      }
+      setResetFeedback('Error occurred during reset.');
     } finally {
       setIsLoading(false);
     }
   };
-
 
   const handleAddPasses = async () => {
     if (!passFile) {
@@ -203,8 +118,6 @@ const Dashboard = () => {
 
     try {
       setIsLoading(true);
-      alert('Calling API: http://localhost:9115/api/admin/addpasses');
-
       const token = sessionStorage.getItem('authToken');
       if (!token) {
         throw new Error('No authentication token found. Please log in.');
@@ -227,22 +140,10 @@ const Dashboard = () => {
       if (response.data.status === 'OK') {
         setPassesFeedback('Passes added successfully!');
       } else {
-        setPassesFeedback(`Error: ${response.data.info || 'Unexpected server error.'}`);
+        setPassesFeedback('Error occurred while adding passes.');
       }
     } catch (error) {
-      if (error.response) {
-        if (error.response.status === 401) {
-          setPassesFeedback('Unauthorized: Invalid or missing auth key.');
-        } else {
-          setPassesFeedback(
-            `Error: ${error.response.data.info || 'Unexpected server error.'}`
-          );
-        }
-      } else if (error.request) {
-        setPassesFeedback('No response from the server. Please check your network or backend.');
-      } else {
-        setPassesFeedback(`Unexpected error: ${error.message}`);
-      }
+      setPassesFeedback('Error occurred while adding passes.');
     } finally {
       setIsLoading(false);
     }
@@ -250,6 +151,11 @@ const Dashboard = () => {
 
   return (
     <Container maxWidth="lg">
+      {/* Full-screen spinner */}
+      <Backdrop open={isLoading} style={{ zIndex: 9999, color: '#fff' }}>
+        <CircularProgress size={64} />
+      </Backdrop>
+
       <Grid container spacing={2}>
         {/* System Health Card */}
         <Grid item xs={12} md={6}>
@@ -267,14 +173,12 @@ const Dashboard = () => {
               >
                 Check Health
               </Button>
-              {isLoading ? (
-                <CircularProgress size={24} />
-              ) : (
+              {!isLoading && healthStatus && (
                 <Alert
                   severity={healthStatus.startsWith('Healthy') ? 'success' : 'error'}
                   style={{ marginTop: '10px' }}
                 >
-                  {healthStatus || 'Not Checked'}
+                  {healthStatus}
                 </Alert>
               )}
             </CardActions>
@@ -327,6 +231,9 @@ const Dashboard = () => {
                 variant="outlined"
                 fullWidth
                 type="file"
+                inputProps={{
+                  style: { textAlign: 'center' },
+                }}
                 onChange={(e) => setPassFile(e.target.files[0])}
               />
             </CardContent>
@@ -345,7 +252,6 @@ const Dashboard = () => {
                 {passesFeedback}
               </Alert>
             )}
-
           </Card>
         </Grid>
       </Grid>

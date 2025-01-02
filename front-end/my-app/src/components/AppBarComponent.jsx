@@ -1,25 +1,16 @@
 // src/components/AppBarComponent.jsx
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { AppBar, Toolbar, Button, Box, ButtonGroup } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 
-const AppBarComponent = () => {
+const AppBarComponent = ({ isLoggedIn, logout }) => {
   const navigate = useNavigate();
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const isAdmin = sessionStorage.getItem('OpID') === 'admin'; // Check if the logged-in user is admin
-
-
-  useEffect(() => {
-    // Check if the auth token exists to determine login status
-    const token = sessionStorage.getItem('authToken');
-    setIsLoggedIn(!!token);
-  }, []);
 
   const handleLogout = async () => {
     try {
-      // Retrieve the token from sessionStorage
       const token = sessionStorage.getItem('authToken');
 
       if (!token) {
@@ -27,13 +18,10 @@ const AppBarComponent = () => {
         return;
       }
 
-      // Alert the user about the API call
-      alert('Calling API: http://localhost:9115/api/logout');
 
-      // Make the API call to the logout endpoint
       const response = await axios.post(
         'http://localhost:9115/api/logout',
-        {}, // Send an empty object as the POST body
+        {},
         {
           headers: {
             'X-OBSERVATORY-AUTH': token,
@@ -41,16 +29,15 @@ const AppBarComponent = () => {
         }
       );
 
-      // Handle successful logout
       if (response.status === 200) {
         alert('Successfully logged out.');
         sessionStorage.removeItem('authToken');
         sessionStorage.removeItem('OpID');
-        setIsLoggedIn(false);
+        sessionStorage.removeItem('username');
+        logout(); // Call the logout function passed as a prop
         navigate('/');
       }
     } catch (err) {
-      // Handle errors
       if (err.response) {
         alert(`Logout failed: ${err.response.data.message || 'Unknown error'}`);
       } else {
@@ -58,6 +45,7 @@ const AppBarComponent = () => {
       }
       console.error(err);
     }
+    
   };
 
   const handleLoginRedirect = () => {
@@ -68,10 +56,10 @@ const AppBarComponent = () => {
     <AppBar position="static" sx={{ backgroundColor: 'transparent', boxShadow: 'none' }}>
       <Toolbar sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         {/* Logo that redirects to the home page */}
-        <Box 
-          component="img" 
-          src="logo.png" 
-          alt="Logo" 
+        <Box
+          component="img"
+          src="logo.png"
+          alt="Logo"
           sx={{ height: 80, cursor: 'pointer' }}
           onClick={() => navigate('/')}
         />
@@ -81,9 +69,7 @@ const AppBarComponent = () => {
           <Button onClick={() => navigate('/')}>Home</Button>
           <Button onClick={() => navigate('/map')}>Map</Button>
           <Button onClick={() => navigate('/debts')}>Debts</Button>
-          {isAdmin && (
-          <Button onClick={() => navigate('/admin')}>Admin</Button>
-          )}
+          {isAdmin && <Button onClick={() => navigate('/admin')}>Admin</Button>}
         </ButtonGroup>
 
         {/* Login/Logout Button */}
