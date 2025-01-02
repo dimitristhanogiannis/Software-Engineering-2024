@@ -884,27 +884,42 @@ def operator_pass_summary_service(OpID, start_date, end_date):
     
 def get_operator_by_username(username, auth_response):
     """
-    Service function to retrieve the OpID of the operator based on the username.
-    Checks the authentication and authorization.
+    Service function to retrieve the OpID based on the username.
+    Returns:
+    - For operators: their OpID
+    - For admins: "admin"
+    - For other users: unauthorized access error
+    
+    Args:
+        username (str): Username to look up
+        auth_response (dict): Authentication response containing user_id
+        
+    Returns:
+        tuple: (response_dict, status_code)
     """
     try:
-        # Get user info from auth_response
-        user_id = auth_response.get("user_id")
-        user = User.query.get(user_id)
-        if not user:
-            return {"message": "User not found"}, 401
+        # Get authenticated user info from auth_response
+        auth_user_id = auth_response.get("user_id")
+        auth_user = User.query.get(auth_user_id)
+        if not auth_user:
+            return {"message": "Authenticated user not found"}, 401
 
-        # Validate operator by operator_name (assuming username corresponds to operator_name)
-        operator = Operator.query.filter_by(operator_name=username).first()
-        if not operator:
+        # Find the requested user by username
+        requested_user = User.query.filter_by(username=username).first()
+        if not requested_user:
+            return {"message": "Requested user not found"}, 404
+
+        # Check if the authenticated user is authorized to access this data
+        if auth_user.user_id != requested_user.user_id and not auth_user.admin:
+            return {"message": "Unauthorized access"}, 401
+
+        # Check user type and return appropriate response
+        if requested_user.admin:
             return {"OpID": "admin"}, 200
-
-        # Check if the authenticated user is authorized to access this operator's data
-        if not user.admin and user_id != operator.user_id:
-            return {"message": "Unauthorized access to this operator's data"}, 401
-
-        # Return the OpID of the operator
-        return {"OpID": operator.operator_id}, 200
+        elif requested_user.operator:
+            return {"OpID": requested_user.operator.operator_id}, 200
+        else:
+            return {"message": "User is neither an operator nor an admin"}, 401
 
     except Exception as e:
         traceback.print_exc()
