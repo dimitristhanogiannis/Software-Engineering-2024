@@ -54,6 +54,12 @@ def cli(ctx):
     if ctx.obj is None:
         ctx.obj = session
 
+@click.group()
+@click.pass_context
+def admin(ctx):
+    """Admin commands."""
+    if ctx.obj is None:
+        ctx.obj = session  # Ensure session is available for commands under 'admin'
 
 def authenticated_request(endpoint, method="GET", data=None, files=None, ctx=None):
     """Send an authenticated HTTP request."""
@@ -209,6 +215,7 @@ def chargesby(ctx, opid, from_date, to_date, format):
     elif response:
         click.echo(f"Error: {response.status_code}, {response.text}")
 
+
 @click.command()
 @click.option("--source", required=True, type=click.Path(exists=True), help="Path to CSV file")
 @click.pass_context
@@ -227,12 +234,7 @@ def addpasses(ctx, source):
                 "Content-Type": m.content_type  # Correct Content-Type for multipart form data
             }
             click.echo(f"Uploading file: {source}")
-            click.echo(f"Headers: {headers}")
-            click.echo(f"URL: {BASE_URL}/{endpoint}")
             response = requests.post(f"{BASE_URL}/{endpoint}", headers=headers, data=m)
-            
-            click.echo(f"Response Status Code: {response.status_code}")
-            click.echo(f"Response Text: {response.text}")
 
             if response.status_code == 200:
                 click.echo("Passes uploaded successfully.")
@@ -292,7 +294,11 @@ def users(ctx):
     elif response:
         click.echo(f"Error fetching users: {response.status_code}, {response.text}")
 
+# Add the 'addpasses' command under the 'admin' group
+admin.add_command(addpasses)
 
+# Register the 'admin' group in the main CLI group
+cli.add_command(admin)
 # Register all commands
 cli.add_command(login)
 cli.add_command(logout)
