@@ -13,7 +13,6 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
-import MarkerClusterGroup from 'react-leaflet-cluster';
 import { Icon } from 'leaflet';
 
 // Icons for owned and external tolls
@@ -72,7 +71,6 @@ const InteractiveMapPage = () => {
 
       const apiUrl = `http://localhost:9115/api/operatorPassSummary/${operator}/${formattedDateFrom}/${formattedDateTo}`;
 
-      alert(`API Call: GET ${username}`);
 
       const response = await axios.get(apiUrl, {
         headers: {
@@ -90,7 +88,10 @@ const InteractiveMapPage = () => {
           name: station.stationName,
           position: { lat: station.lat, lng: station.long },
           isOwned: station.stationOperator === operator,
-          details: `
+          details: 
+            
+            station.stationOperator === username ?  
+            `
             <strong>${station.stationName}</strong><br/>
             Operator: ${station.stationOperator}<br/>
             🛵: €${station.Price1.toFixed(2)}<br/>
@@ -99,9 +100,17 @@ const InteractiveMapPage = () => {
             🚚: €${station.Price4.toFixed(2)}<br/>
             Passes: ${station.nPasses}<br/>
             Total Charges: €${station.totalPassCharge.toFixed(2)}<br/>
+          `            
+          :`
+            <strong>${station.stationName}</strong><br/>
+            Operator: ${station.stationOperator}<br/>
+            🛵: €${station.Price1.toFixed(2)}<br/>
+            🚗: €${station.Price2.toFixed(2)}<br/>
+            🚐: €${station.Price3.toFixed(2)}<br/>
+            🚚: €${station.Price4.toFixed(2)}<br/>
+            Passes by ${username} tags: ${station.nPasses}<br/>
+            Total Charges: €${station.totalPassCharge.toFixed(2)}<br/>
           `,
-
-
           icon: station.stationOperator === username ? ownedTollIcon : externalTollIcon,
         }));
 
@@ -196,27 +205,26 @@ const InteractiveMapPage = () => {
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
 
-          <MarkerClusterGroup chunkedLoading>
-            {stations.map((station) => (
-              <Marker
-                key={station.id}
-                position={station.position}
-                icon={station.icon}
-                eventHandlers={{
-                  mouseover: (e) => {
-                    e.target.openPopup(); // Open popup on hover
-                  },
-                  mouseout: (e) => {
-                    e.target.closePopup(); // Close popup when no longer hovering
-                  },
-                }}
-              >
-                <Popup>
-                  <div dangerouslySetInnerHTML={{ __html: station.details }} />
-                </Popup>
-              </Marker>
-            ))}
-          </MarkerClusterGroup>
+          {/* Displaying Markers Without Clustering */}
+          {stations.map((station) => (
+            <Marker
+              key={station.id}
+              position={station.position}
+              icon={station.icon}
+              eventHandlers={{
+                mouseover: (e) => {
+                  e.target.openPopup(); // Open popup on hover
+                },
+                mouseout: (e) => {
+                  e.target.closePopup(); // Close popup when no longer hovering
+                },
+              }}
+            >
+              <Popup>
+                <div dangerouslySetInnerHTML={{ __html: station.details }} />
+              </Popup>
+            </Marker>
+          ))}
         </MapContainer>
       </Box>
     </Box>

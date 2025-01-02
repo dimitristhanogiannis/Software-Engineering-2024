@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Container,
   Grid,
@@ -13,46 +13,28 @@ import {
 import { useNavigate } from 'react-router-dom';
 import MapIcon from '@mui/icons-material/Map';
 import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
+import DashboardIcon from '@mui/icons-material/Dashboard';
 import axios from 'axios';
 
-const HomePage = () => {
+const HomePage = ({ isLoggedIn, login }) => {
   const navigate = useNavigate();
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-
-  useEffect(() => {
-    // Check if a token exists in sessionStorage
-    const token = sessionStorage.getItem('authToken');
-    if (token) {
-      setIsLoggedIn(true);
-    }
-  }, []);
-
-  const opId = sessionStorage.getItem('OpID');
 
   const fetchOperatorByUsername = async (username) => {
     try {
       const token = sessionStorage.getItem('authToken');
       const response = await axios.get(`http://localhost:9115/api/operatorID/${username}`, {
         headers: {
-          'X-OBSERVATORY-AUTH': token, // Use the dynamically retrieved token
+          'X-OBSERVATORY-AUTH': token,
         },
-      
       });
-      let { OpID } = response.data;
-  
-      // Check if the username starts with 'admin' and set OpID to 'admin' if true
-      if (username.toLowerCase().startsWith('admin')) {
-        OpID = 'admin';
-      }
-  
-      sessionStorage.setItem('OpID', OpID); // Save OpID to sessionStorage
-      sessionStorage.setItem('username', username); // Save OpID to sessionStorage
+      const { OpID } = response.data;
 
+      sessionStorage.setItem('OpID', OpID);
       console.log('OpID fetched and saved:', OpID);
     } catch (error) {
       console.error('Error fetching OpID:', error);
@@ -81,14 +63,16 @@ const HomePage = () => {
 
       if (response.status === 200) {
         setLoading(false);
-        setIsLoggedIn(true);
 
-        // Save token in sessionStorage
+        // Save token and username in sessionStorage
         const { token } = response.data;
         sessionStorage.setItem('authToken', token);
+        sessionStorage.setItem('username', username);
 
         // Fetch OpID and save it to sessionStorage
         await fetchOperatorByUsername(username);
+
+        login(); // Call the login function passed via props
       }
     } catch (err) {
       setLoading(false);
@@ -101,10 +85,8 @@ const HomePage = () => {
     }
   };
 
-
   const handleCardClick = (path) => {
-    const token = sessionStorage.getItem('authToken');
-    if (!token) {
+    if (!isLoggedIn) {
       setError('Please log in to access this page.');
       return;
     }
@@ -179,7 +161,6 @@ const HomePage = () => {
               <Typography variant="body1" align="center" sx={{ color: 'black' }}>
                 You have successfully logged in!
               </Typography>
-
             </Container>
           )}
         </Grid>
@@ -232,9 +213,8 @@ const HomePage = () => {
                 </Paper>
               </Grid>
 
-      
               {/* Admin Card - Only visible if the OpID is 'admin' */}
-              {opId === 'admin' && (
+              {sessionStorage.getItem('OpID') === 'admin' && (
                 <Grid item xs={12} sm={6}>
                   <Paper
                     sx={{
@@ -243,8 +223,8 @@ const HomePage = () => {
                       display: 'flex',
                       flexDirection: 'column',
                       alignItems: 'center',
-                      maxWidth: 300, /* Set max width to control size */
-                      margin: '0 auto', /* Centering cards */
+                      maxWidth: 300,
+                      margin: '0 auto',
                     }}
                     onClick={() => handleCardClick('/admin')}
                   >
@@ -258,7 +238,6 @@ const HomePage = () => {
                   </Paper>
                 </Grid>
               )}
-
             </Grid>
           </Container>
         </Grid>

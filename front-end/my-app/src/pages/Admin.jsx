@@ -10,6 +10,7 @@ import {
   TextField,
   Alert,
   CircularProgress,
+  Backdrop,
 } from '@mui/material';
 import axios from 'axios';
 
@@ -23,7 +24,6 @@ const Dashboard = () => {
   const handleHealthCheck = async () => {
     try {
       setIsLoading(true);
-      alert('Calling API: http://localhost:9115/api/admin/healthcheck');
 
       // Retrieve the token from sessionStorage
       const token = sessionStorage.getItem('authToken');
@@ -78,13 +78,9 @@ const Dashboard = () => {
     }
   };
 
-
   const handleResetStations = async () => {
     try {
       setIsLoading(true);
-
-      // Alert the user about the API call
-      alert('Calling API: http://localhost:9115/api/admin/resetstations');
 
       // Retrieve the token from sessionStorage
       const token = sessionStorage.getItem('authToken');
@@ -136,13 +132,9 @@ const Dashboard = () => {
     }
   };
 
-
   const handleResetPasses = async () => {
     try {
       setIsLoading(true);
-
-      // Alert the user about the API call
-      alert('Calling API: http://localhost:9115/api/admin/resetpasses');
 
       // Retrieve the token from sessionStorage
       const token = sessionStorage.getItem('authToken');
@@ -194,7 +186,6 @@ const Dashboard = () => {
     }
   };
 
-
   const handleAddPasses = async () => {
     if (!passFile) {
       setPassesFeedback('Please select a CSV file to upload.');
@@ -203,7 +194,6 @@ const Dashboard = () => {
 
     try {
       setIsLoading(true);
-      alert('Calling API: http://localhost:9115/api/admin/addpasses');
 
       const token = sessionStorage.getItem('authToken');
       if (!token) {
@@ -250,6 +240,11 @@ const Dashboard = () => {
 
   return (
     <Container maxWidth="lg">
+      {/* Full-screen spinner */}
+      <Backdrop open={isLoading} style={{ zIndex: 9999, color: '#fff' }}>
+        <CircularProgress size={64} />
+      </Backdrop>
+
       <Grid container spacing={2}>
         {/* System Health Card */}
         <Grid item xs={12} md={6}>
@@ -267,9 +262,7 @@ const Dashboard = () => {
               >
                 Check Health
               </Button>
-              {isLoading ? (
-                <CircularProgress size={24} />
-              ) : (
+              {isLoading ? null : (
                 <Alert
                   severity={healthStatus.startsWith('Healthy') ? 'success' : 'error'}
                   style={{ marginTop: '10px' }}
@@ -327,6 +320,11 @@ const Dashboard = () => {
                 variant="outlined"
                 fullWidth
                 type="file"
+                inputProps={{
+                  style: {
+                    textAlign: 'center', // Center the "Browse... No file selected" text
+                  },
+                }}
                 onChange={(e) => setPassFile(e.target.files[0])}
               />
             </CardContent>
@@ -345,7 +343,6 @@ const Dashboard = () => {
                 {passesFeedback}
               </Alert>
             )}
-
           </Card>
         </Grid>
       </Grid>
