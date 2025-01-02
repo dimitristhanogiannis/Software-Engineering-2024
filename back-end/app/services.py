@@ -58,6 +58,7 @@ def decode_token(token):
     
 
 
+
 def authenticate():
     """
     Authenticates requests using JWT tokens from the X-OBSERVATORY-AUTH header.
@@ -90,6 +91,7 @@ def authenticate():
 
     except Exception as e:
         return {"message": f"Authentication error: {str(e)}"}, 500
+    
 
 
 def get_operator_user_id(op_id):
@@ -145,8 +147,13 @@ def logout_service(auth_header):
         if not auth_header:
             return {"message": "Missing authentication header"}, 401
 
-        # Extract token from header
-        token = auth_header.replace("Bearer ", "")
+        # Check if the token is empty
+        token = auth_header.strip()  # Strip any surrounding whitespaces
+        if not token:
+            return {"message": "Empty token provided"}, 400  # Return 400 for empty token
+
+        # Proceed with the usual processing if token is present
+        token = token.replace("Bearer ", "")
         decoded_data = decode_token(token)
 
         if isinstance(decoded_data, tuple):  # If decoding failed, it will return a tuple with an error message and code
@@ -176,16 +183,19 @@ def logout_service(auth_header):
         }, 500
 
 
+
 def healthcheck_service():
     """
     This function performs the actual healthcheck logic, querying the database 
     to count the number of toll stations, tags, and passes.
     """
     try:
+        # Query the database to get the counts of toll stations, tags, and passes
         n_stations = db.session.query(Toll).count()
         n_tags = db.session.query(Tag).count()
         n_passes = db.session.query(Pass).count()
 
+        # If everything is successful, return status OK along with dbconnection and counts
         return {
             "status": "OK",
             "dbconnection": "mysql://root@localhost/soft_eng_tolls",
@@ -195,21 +205,20 @@ def healthcheck_service():
         }
 
     except SQLAlchemyError as e:
+        # In case of a database error, return failed status and dbconnection, with error message
         return {
             "status": "failed",
             "dbconnection": "mysql://root@localhost/soft_eng_tolls",
             "error": f"Database error: {str(e)}"
         }
     except Exception as e:
+        # In case of an unexpected error, return failed status and dbconnection, with error message
         return {
             "status": "failed",
             "dbconnection": "mysql://root@localhost/soft_eng_tolls",
             "error": f"Unexpected error: {str(e)}"
         }
 
-
-import csv
-from sqlalchemy import text
 
 def reset_stations():
     """
