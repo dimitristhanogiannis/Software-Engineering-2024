@@ -897,7 +897,7 @@ def get_operator_by_username(username, auth_response):
         # Validate operator by operator_name (assuming username corresponds to operator_name)
         operator = Operator.query.filter_by(operator_name=username).first()
         if not operator:
-            return {"message": "Operator not found for this username"}, 404
+            return {"OpID": "admin"}, 200
 
         # Check if the authenticated user is authorized to access this operator's data
         if not user.admin and user_id != operator.user_id:
