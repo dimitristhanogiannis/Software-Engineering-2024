@@ -28,11 +28,11 @@ const AppBarComponent = () => {
       }
 
       // Alert the user about the API call
-      alert('Calling API: http://147.102.131.34:9115/api/logout');
+      alert('Calling API: http://localhost:9115/api/logout');
 
       // Make the API call to the logout endpoint
       const response = await axios.post(
-        'http://147.102.131.34:9115/api/logout',
+        'http://localhost:9115/api/logout',
         {}, // Send an empty object as the POST body
         {
           headers: {

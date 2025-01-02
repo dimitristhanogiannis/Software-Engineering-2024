@@ -23,7 +23,7 @@ const Dashboard = () => {
   const handleHealthCheck = async () => {
     try {
       setIsLoading(true);
-      alert('Calling API: http://147.102.131.34:9115/api/admin/healthcheck');
+      alert('Calling API: http://localhost:9115/api/admin/healthcheck');
 
       // Retrieve the token from sessionStorage
       const token = sessionStorage.getItem('authToken');
@@ -34,7 +34,7 @@ const Dashboard = () => {
       }
 
       // Make the API call with the stored token
-      const response = await axios.get('http://147.102.131.34:9115/api/admin/healthcheck', {
+      const response = await axios.get('http://localhost:9115/api/admin/healthcheck', {
         headers: {
           'X-OBSERVATORY-AUTH': token, // Use the dynamically retrieved token
         },
@@ -84,7 +84,7 @@ const Dashboard = () => {
       setIsLoading(true);
 
       // Alert the user about the API call
-      alert('Calling API: http://147.102.131.34:9115/api/admin/resetstations');
+      alert('Calling API: http://localhost:9115/api/admin/resetstations');
 
       // Retrieve the token from sessionStorage
       const token = sessionStorage.getItem('authToken');
@@ -96,7 +96,7 @@ const Dashboard = () => {
 
       // Make the API call with the stored token
       const response = await axios.post(
-        'http://147.102.131.34:9115/api/admin/resetstations',
+        'http://localhost:9115/api/admin/resetstations',
         {}, // Send an empty object as the POST body
         {
           headers: {
@@ -142,7 +142,7 @@ const Dashboard = () => {
       setIsLoading(true);
 
       // Alert the user about the API call
-      alert('Calling API: http://147.102.131.34:9115/api/admin/resetpasses');
+      alert('Calling API: http://localhost:9115/api/admin/resetpasses');
 
       // Retrieve the token from sessionStorage
       const token = sessionStorage.getItem('authToken');
@@ -154,7 +154,7 @@ const Dashboard = () => {
 
       // Make the API call with the stored token
       const response = await axios.post(
-        'http://147.102.131.34:9115/api/admin/resetpasses',
+        'http://localhost:9115/api/admin/resetpasses',
         {}, // Send an empty object as the POST body
         {
           headers: {
@@ -203,7 +203,7 @@ const Dashboard = () => {
 
     try {
       setIsLoading(true);
-      alert('Calling API: http://147.102.131.34:9115/api/admin/addpasses');
+      alert('Calling API: http://localhost:9115/api/admin/addpasses');
 
       const token = sessionStorage.getItem('authToken');
       if (!token) {
@@ -214,7 +214,7 @@ const Dashboard = () => {
       formData.append('file', passFile);
 
       const response = await axios.post(
-        'http://147.102.131.34:9115/api/admin/addpasses',
+        'http://localhost:9115/api/admin/addpasses',
         formData,
         {
           headers: {

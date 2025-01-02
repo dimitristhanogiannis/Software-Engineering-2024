@@ -31,13 +31,14 @@ const InteractiveMapPage = () => {
   const [filters, setFilters] = useState({
     fromDate: '',
     toDate: '',
-    operator: sessionStorage.getItem('OpID') === 'admin' ? '' : sessionStorage.getItem('OpID'),
+    operator: sessionStorage.getItem('OpID'),
   });
 
   const [stations, setStations] = useState([]);
   const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState(true); // Controls the accordion expansion state
   const isAdmin = sessionStorage.getItem('OpID') === 'admin'; // Check if the logged-in user is admin
+  const username=sessionStorage.getItem('username');
 
   const handleApplyFilters = async () => {
     const { fromDate, toDate, operator } = filters;
@@ -69,9 +70,9 @@ const InteractiveMapPage = () => {
         throw new Error('No authentication token found. Please log in.');
       }
 
-      const apiUrl = `http://147.102.131.34:9115/api/operatorPassSummary/${operator}/${formattedDateFrom}/${formattedDateTo}`;
+      const apiUrl = `http://localhost:9115/api/operatorPassSummary/${operator}/${formattedDateFrom}/${formattedDateTo}`;
 
-      alert(`API Call: GET ${apiUrl}`);
+      alert(`API Call: GET ${username}`);
 
       const response = await axios.get(apiUrl, {
         headers: {
@@ -80,6 +81,7 @@ const InteractiveMapPage = () => {
       });
 
       const data = response.data;
+
 
       if (data.tollStations) {
         // Parse response to map stations
@@ -98,7 +100,9 @@ const InteractiveMapPage = () => {
             Passes: ${station.nPasses}<br/>
             Total Charges: €${station.totalPassCharge.toFixed(2)}<br/>
           `,
-          icon: station.stationOperator === operator ? ownedTollIcon : externalTollIcon,
+
+
+          icon: station.stationOperator === username ? ownedTollIcon : externalTollIcon,
         }));
 
         setStations(mappedStations);

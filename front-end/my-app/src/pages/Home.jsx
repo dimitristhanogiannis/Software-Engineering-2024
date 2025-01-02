@@ -37,13 +37,11 @@ const HomePage = () => {
   const fetchOperatorByUsername = async (username) => {
     try {
       const token = sessionStorage.getItem('authToken');
-      const response = await axios.get(`http://147.102.131.34:9115/api/operator/${username}`, {
+      const response = await axios.get(`http://localhost:9115/api/operatorID/${username}`, {
         headers: {
           'X-OBSERVATORY-AUTH': token, // Use the dynamically retrieved token
         },
-        params: {
-          format: 'json',
-        },
+      
       });
       let { OpID } = response.data;
   
@@ -53,6 +51,8 @@ const HomePage = () => {
       }
   
       sessionStorage.setItem('OpID', OpID); // Save OpID to sessionStorage
+      sessionStorage.setItem('username', username); // Save OpID to sessionStorage
+
       console.log('OpID fetched and saved:', OpID);
     } catch (error) {
       console.error('Error fetching OpID:', error);
@@ -72,7 +72,7 @@ const HomePage = () => {
 
     try {
       const response = await axios.post(
-        'http://147.102.131.34:9115/api/login',
+        'http://localhost:9115/api/login',
         new URLSearchParams(loginData),
         {
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

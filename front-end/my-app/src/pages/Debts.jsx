@@ -52,7 +52,7 @@ const DebtsPage = () => {
         throw new Error('No authentication token found. Please log in.');
       }
 
-      const apiUrl = `http://147.102.131.34:9115/api/owedBy/${operator}/${formattedDateFrom}/${formattedDateTo}`;
+      const apiUrl = `http://localhost:9115/api/owedBy/${operator}/${formattedDateFrom}/${formattedDateTo}`;
       alert(`API Call: GET ${apiUrl}`);
 
       const response = await axios.get(apiUrl, {
@@ -102,7 +102,7 @@ const DebtsPage = () => {
         throw new Error('No authentication token found. Please log in.');
       }
 
-      const apiUrl = `http://147.102.131.34:9115/api/settleDebts/${operator}/${tollOperatorID}/${formattedDateFrom}/${formattedDateTo}`;
+      const apiUrl = `http://localhost:9115/api/settleDebts/${operator}/${tollOperatorID}/${formattedDateFrom}/${formattedDateTo}`;
       alert(`API Call: POST ${apiUrl}`);
 
       const response = await axios.post(apiUrl, {}, {
