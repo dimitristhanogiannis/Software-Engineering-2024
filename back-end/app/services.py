@@ -9,6 +9,8 @@ from sqlalchemy.exc import SQLAlchemyError
 import sqlalchemy
 import csv
 from sqlalchemy import and_, or_, func
+from sqlalchemy import text
+
 
 
 # Secret key for encoding/decoding JWT tokens

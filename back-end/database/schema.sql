@@ -236,7 +236,7 @@ DELIMITER ;
 
 -- Insert an admin user
 INSERT INTO soft_eng_tolls.users (user_id, username, password)
-VALUES (1, 'adminuser', 'adminpassword');
+VALUES (1, 'admin', 'freepasses4all');
 
 INSERT INTO soft_eng_tolls.admin (user_id)
 VALUES (1);
