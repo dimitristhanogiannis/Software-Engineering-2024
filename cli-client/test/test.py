@@ -1,6 +1,6 @@
 import pytest
 from click.testing import CliRunner
-from your_module import cli  # Replace 'your_module' with the actual module name
+from se2426 import cli  # Replace 'your_module' with the actual module name
 
 # Use the CliRunner to simulate the CLI
 @pytest.fixture
