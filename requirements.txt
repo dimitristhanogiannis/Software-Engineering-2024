@@ -1,10 +1,5 @@
-# Requirements for Backend
-Flask
-Flask-RESTful
-Flask-SQLAlchemy
-PyJWT
-requests
-Flask-CORS
+
+
 
 # Requirements for Frontend 
 

@@ -14,7 +14,7 @@ from sqlalchemy import text
 
 
 # Secret key for encoding/decoding JWT tokens
-SECRET_KEY = "your_secret_key_here"
+SECRET_KEY = "softeng2426"
 
 # Token blacklist for invalidation
 token_blacklist = set()

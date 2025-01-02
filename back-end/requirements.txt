@@ -1,0 +1,7 @@
+Flask
+Flask-RESTful
+Flask-SQLAlchemy
+PyJWT
+requests
+Flask-CORS
+pymysql
