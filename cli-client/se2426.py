@@ -124,18 +124,39 @@ def logout(ctx):
     else:
         click.echo(f"Logout failed: {response.status_code}, {response.text}")
 
+import csv
+import io
 
 @click.command()
 @click.pass_context
 def healthcheck(ctx):
-    """Perform system health check."""
-    response = authenticated_request("admin/healthcheck", ctx=ctx)
+    response = authenticated_request("admin/healthcheck?format=csv", ctx=ctx)
+    
     if response and response.status_code == 200:
-        click.echo(json.dumps(response.json(), indent=4))
+        # Try to parse as CSV if the response is a valid CSV string
+        try:
+            # Attempt to parse the CSV response text
+            csv_file = io.StringIO(response.text)
+            reader = csv.reader(csv_file)
+            for row in reader:
+                click.echo(','.join(row))  # Print each row as CSV
+        except Exception as e:
+            # If CSV parsing fails, print the raw response (this could happen if the server doesn't return CSV)
+            click.echo(f"Failed to parse CSV: {str(e)}")
+            click.echo(response.text)  # If it's not CSV, print it raw
     elif response:
         click.echo(f"Healthcheck failed: {response.status_code}, {response.text}")
 
+"""@click.command()
+@click.pass_context
+def healthcheck(ctx):
+    response = authenticated_request("admin/healthcheck", ctx=ctx)
+    if response and response.status_code == 200:
+        click.echo(response.text) 
+    elif response:
+        click.echo(f"Healthcheck failed: {response.status_code}, {response.text}")
 
+"""
 
 
 @click.command()
