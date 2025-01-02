@@ -46,4 +46,20 @@ def test_tollstationpasses(runner):
     runner.invoke(cli, ['login', '--username', 'adminuser', '--password', 'adminpassword'])
 
     # Test tollstationpasses command with valid parameters
-    result = runner.invoke(cli, ['tollstationpasses', '--station', '1', '--from_d
+    result = runner.invoke(cli, ['tollstationpasses', '--station', '1', '--from_date', '20240101', '--to_date', '20240102', '--format', 'json'])
+
+    # Check if the command executed successfully
+    assert result.exit_code == 0
+    assert "{" in result.output  # If JSON is returned, check if output contains '{' (start of JSON)
+
+def test_addpasses(runner):
+    """Test the addpasses functionality"""
+    # Simulate a login
+    runner.invoke(cli, ['login', '--username', 'adminuser', '--password', 'adminpassword'])
+
+    # Test addpasses command with a valid CSV file
+    result = runner.invoke(cli, ['addpasses', '--source', 'path/to/your/file.csv'])
+
+    # Check if the file upload was successful
+    assert result.exit_code == 0
+    assert "Passes uploaded successfully" in result.output
