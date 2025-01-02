@@ -23,18 +23,27 @@ const Dashboard = () => {
   const handleHealthCheck = async () => {
     try {
       setIsLoading(true);
-  
-      // Call the healthcheck API
-      const response = await axios.get('http://147.102.131.103:9115/api/admin/healthcheck', {
+      alert('Calling API: http://147.102.131.34:9115/api/admin/healthcheck');
+
+      // Retrieve the token from sessionStorage
+      const token = sessionStorage.getItem('authToken');
+
+      // Check if the token exists
+      if (!token) {
+        throw new Error('No authentication token found. Please log in.');
+      }
+
+      // Make the API call with the stored token
+      const response = await axios.get('http://147.102.131.34:9115/api/admin/healthcheck', {
         headers: {
-          'X-OBSERVATORY-AUTH': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJleHAiOjE3MzU0Nzc5Njl9.UJBHpTIXeNs2-zbA-bfYQfMKTg-MvPVI5L-YTF7wAwc', // Replace with the actual auth key
+          'X-OBSERVATORY-AUTH': token, // Use the dynamically retrieved token
         },
       });
-  
+
       // Ensure the response has data
       if (response.data && response.data.status) {
         const { status, n_stations, n_tags, n_passes } = response.data;
-  
+
         if (status === 'OK') {
           setHealthStatus(
             `Healthy: Stations - ${n_stations}, Tags - ${n_tags}, Passes - ${n_passes}`
@@ -68,48 +77,172 @@ const Dashboard = () => {
       setIsLoading(false);
     }
   };
-  
+
 
   const handleResetStations = async () => {
     try {
       setIsLoading(true);
-      const response = await axios.post('/admin/resetstations');
-      setResetFeedback('Stations reset successful');
+
+      // Alert the user about the API call
+      alert('Calling API: http://147.102.131.34:9115/api/admin/resetstations');
+
+      // Retrieve the token from sessionStorage
+      const token = sessionStorage.getItem('authToken');
+
+      // Check if the token exists
+      if (!token) {
+        throw new Error('No authentication token found. Please log in.');
+      }
+
+      // Make the API call with the stored token
+      const response = await axios.post(
+        'http://147.102.131.34:9115/api/admin/resetstations',
+        {}, // Send an empty object as the POST body
+        {
+          headers: {
+            'X-OBSERVATORY-AUTH': token, // Use the dynamically retrieved token
+          },
+        }
+      );
+
+      // Check the response and update feedback
+      if (response.data.status === "OK") {
+        setResetFeedback('Stations reset successful.');
+      } else if (response.data.status === "failed" && response.data.info) {
+        setResetFeedback(`Error: ${response.data.info}`);
+      } else {
+        setResetFeedback('Unexpected response from the server.');
+      }
     } catch (error) {
-      setResetFeedback('Error resetting stations');
+      // Handle errors
+      if (error.response) {
+        // Server responded with an error
+        if (error.response.status === 401) {
+          setResetFeedback('Unauthorized: Invalid or missing auth key.');
+        } else {
+          setResetFeedback(
+            `Error: ${error.response.data.info || 'Unexpected server error.'}`
+          );
+        }
+      } else if (error.request) {
+        // No response from the server
+        setResetFeedback('No response from the server. Please check your network or backend.');
+      } else {
+        // Other errors
+        setResetFeedback(`Unexpected error: ${error.message}`);
+      }
     } finally {
       setIsLoading(false);
     }
   };
+
 
   const handleResetPasses = async () => {
     try {
       setIsLoading(true);
-      const response = await axios.post('/admin/resetpasses');
-      setResetFeedback('Passes reset successful');
+
+      // Alert the user about the API call
+      alert('Calling API: http://147.102.131.34:9115/api/admin/resetpasses');
+
+      // Retrieve the token from sessionStorage
+      const token = sessionStorage.getItem('authToken');
+
+      // Check if the token exists
+      if (!token) {
+        throw new Error('No authentication token found. Please log in.');
+      }
+
+      // Make the API call with the stored token
+      const response = await axios.post(
+        'http://147.102.131.34:9115/api/admin/resetpasses',
+        {}, // Send an empty object as the POST body
+        {
+          headers: {
+            'X-OBSERVATORY-AUTH': token, // Use the dynamically retrieved token
+          },
+        }
+      );
+
+      // Check the response and update feedback
+      if (response.data.status === "OK") {
+        setResetFeedback('Passes reset successful.');
+      } else if (response.data.status === "failed" && response.data.info) {
+        setResetFeedback(`Error: ${response.data.info}`);
+      } else {
+        setResetFeedback('Unexpected response from the server.');
+      }
     } catch (error) {
-      setResetFeedback('Error resetting passes');
+      // Handle errors
+      if (error.response) {
+        // Server responded with an error
+        if (error.response.status === 401) {
+          setResetFeedback('Unauthorized: Invalid or missing auth key.');
+        } else {
+          setResetFeedback(
+            `Error: ${error.response.data.info || 'Unexpected server error.'}`
+          );
+        }
+      } else if (error.request) {
+        // No response from the server
+        setResetFeedback('No response from the server. Please check your network or backend.');
+      } else {
+        // Other errors
+        setResetFeedback(`Unexpected error: ${error.message}`);
+      }
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleFileUpload = async () => {
-    if (!passFile) return;
 
-    const formData = new FormData();
-    formData.append('file', passFile);
+  const handleAddPasses = async () => {
+    if (!passFile) {
+      setPassesFeedback('Please select a CSV file to upload.');
+      return;
+    }
 
     try {
       setIsLoading(true);
-      const response = await axios.post('/admin/addpasses', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
-      setPassesFeedback(`${response.data.newPassesCount} passes added.`);
+      alert('Calling API: http://147.102.131.34:9115/api/admin/addpasses');
+
+      const token = sessionStorage.getItem('authToken');
+      if (!token) {
+        throw new Error('No authentication token found. Please log in.');
+      }
+
+      const formData = new FormData();
+      formData.append('file', passFile);
+
+      const response = await axios.post(
+        'http://147.102.131.34:9115/api/admin/addpasses',
+        formData,
+        {
+          headers: {
+            'X-OBSERVATORY-AUTH': token,
+            'Content-Type': 'multipart/form-data',
+          },
+        }
+      );
+
+      if (response.data.status === 'OK') {
+        setPassesFeedback('Passes added successfully!');
+      } else {
+        setPassesFeedback(`Error: ${response.data.info || 'Unexpected server error.'}`);
+      }
     } catch (error) {
-      setPassesFeedback('Error uploading passes');
+      if (error.response) {
+        if (error.response.status === 401) {
+          setPassesFeedback('Unauthorized: Invalid or missing auth key.');
+        } else {
+          setPassesFeedback(
+            `Error: ${error.response.data.info || 'Unexpected server error.'}`
+          );
+        }
+      } else if (error.request) {
+        setPassesFeedback('No response from the server. Please check your network or backend.');
+      } else {
+        setPassesFeedback(`Unexpected error: ${error.message}`);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -201,7 +334,7 @@ const Dashboard = () => {
               <Button
                 variant="contained"
                 color="primary"
-                onClick={handleFileUpload}
+                onClick={handleAddPasses}
                 disabled={isLoading}
               >
                 Upload
@@ -212,22 +345,7 @@ const Dashboard = () => {
                 {passesFeedback}
               </Alert>
             )}
-          </Card>
-        </Grid>
 
-        {/* User Management Card (Optional) */}
-        <Grid item xs={12} md={6}>
-          <Card>
-            <CardContent>
-              <Typography variant="h6">User Management</Typography>
-              <Typography variant="body2">Manage system users.</Typography>
-              {/* User management UI goes here */}
-            </CardContent>
-            <CardActions>
-              <Button variant="contained" color="primary">
-                Add New User
-              </Button>
-            </CardActions>
           </Card>
         </Grid>
       </Grid>

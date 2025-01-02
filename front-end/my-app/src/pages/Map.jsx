@@ -1,23 +1,18 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import {
-  Card,
-  CardContent,
+  Accordion,
+  AccordionSummary,
+  AccordionDetails,
   TextField,
   Button,
-  Select,
-  MenuItem,
-  FormControl,
-  InputLabel,
-  Divider,
-  List,
-  ListItem,
   Box,
-  Typography
+  Typography,
 } from '@mui/material';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
-import 'leaflet/dist/leaflet.css'; // Ensure Leaflet's default styles
+import 'leaflet/dist/leaflet.css';
 import MarkerClusterGroup from 'react-leaflet-cluster';
 import { Icon } from 'leaflet';
 
@@ -36,26 +31,53 @@ const InteractiveMapPage = () => {
   const [filters, setFilters] = useState({
     fromDate: '',
     toDate: '',
-    operator: 'operator1', // Default operator, adjust based on session state
+    operator: sessionStorage.getItem('OpID') === 'admin' ? '' : sessionStorage.getItem('OpID'),
   });
 
   const [stations, setStations] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [expanded, setExpanded] = useState(true); // Controls the accordion expansion state
+  const isAdmin = sessionStorage.getItem('OpID') === 'admin'; // Check if the logged-in user is admin
 
   const handleApplyFilters = async () => {
     const { fromDate, toDate, operator } = filters;
 
-    if (!fromDate || !toDate || !operator) {
-      alert('Please select a date range and operator.');
+    // Validation for missing fields
+    if (!fromDate) {
+      alert('Please select a "From Date".');
       return;
     }
-
+    if (!toDate) {
+      alert('Please select a "To Date".');
+      return;
+    }
+    if (!operator) {
+      alert('Please provide an "Operator ID".');
+      return;
+    }
     setLoading(true);
 
     try {
-      const response = await axios.get(
-        `/operatorPassSummary/${operator}/${fromDate}/${toDate}`
-      );
+      const formattedDateFrom = new Date(fromDate).toISOString().slice(0, 10).replace(/-/g, '');
+      const formattedDateTo = new Date(toDate).toISOString().slice(0, 10).replace(/-/g, '');
+
+      // Retrieve the token from sessionStorage
+      const token = sessionStorage.getItem('authToken');
+
+      // Check if the token exists
+      if (!token) {
+        throw new Error('No authentication token found. Please log in.');
+      }
+
+      const apiUrl = `http://147.102.131.34:9115/api/operatorPassSummary/${operator}/${formattedDateFrom}/${formattedDateTo}`;
+
+      alert(`API Call: GET ${apiUrl}`);
+
+      const response = await axios.get(apiUrl, {
+        headers: {
+          'X-OBSERVATORY-AUTH': token, // Use the dynamically retrieved token
+        },
+      });
 
       const data = response.data;
 
@@ -67,9 +89,14 @@ const InteractiveMapPage = () => {
           position: { lat: station.lat, lng: station.long },
           isOwned: station.stationOperator === operator,
           details: `
-            Operator: ${station.stationOperator}
-            Passes: ${station.nPasses}
-            Charges: €${station.totalPassCharge.toFixed(2)}
+            <strong>${station.stationName}</strong><br/>
+            Operator: ${station.stationOperator}<br/>
+            🛵: €${station.Price1.toFixed(2)}<br/>
+            🚗: €${station.Price2.toFixed(2)}<br/>
+            🚐: €${station.Price3.toFixed(2)}<br/>
+            🚚: €${station.Price4.toFixed(2)}<br/>
+            Passes: ${station.nPasses}<br/>
+            Total Charges: €${station.totalPassCharge.toFixed(2)}<br/>
           `,
           icon: station.stationOperator === operator ? ownedTollIcon : externalTollIcon,
         }));
@@ -87,58 +114,67 @@ const InteractiveMapPage = () => {
     }
   };
 
-  const handleMarkerClick = (marker) => {
-    alert(`You clicked on ${marker.name}`);
-  };
-
   return (
     <Box sx={{ display: 'flex', height: '100%' }}>
-      {/* Filters Card */}
-      <Card sx={{ width: 300, flexShrink: 0, marginRight: 2 }}>
-        <CardContent>
-          <Typography variant="h6">Filters</Typography>
-          <TextField
-            label="From Date"
-            type="date"
-            value={filters.fromDate}
-            onChange={(e) => setFilters({ ...filters, fromDate: e.target.value })}
-            fullWidth
-            sx={{ marginBottom: 2 }}
-            InputLabelProps={{
-              shrink: true,
-            }}
-          />
-          <TextField
-            label="To Date"
-            type="date"
-            value={filters.toDate}
-            onChange={(e) => setFilters({ ...filters, toDate: e.target.value })}
-            fullWidth
-            sx={{ marginBottom: 2 }}
-            InputLabelProps={{
-              shrink: true,
-            }}
-          />
-          <FormControl fullWidth sx={{ marginBottom: 2 }}>
-            <InputLabel>Operator</InputLabel>
-            <Select
-              value={filters.operator}
-              onChange={(e) => setFilters({ ...filters, operator: e.target.value })}
-              label="Operator"
+      {/* Collapsible Filters Accordion */}
+      <Accordion
+        expanded={expanded}
+        sx={{
+          width: expanded ? 300 : 50,
+          flexShrink: 0,
+          marginRight: 2,
+          transition: 'width 0.3s',
+        }}
+      >
+        <AccordionSummary
+          expandIcon={<ExpandMoreIcon />}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded && <Typography variant="h6">Filters</Typography>}
+        </AccordionSummary>
+        {expanded && (
+          <AccordionDetails>
+            <TextField
+              label="From Date"
+              type="date"
+              value={filters.fromDate}
+              onChange={(e) => setFilters({ ...filters, fromDate: e.target.value })}
+              fullWidth
+              sx={{ marginBottom: 2 }}
+              InputLabelProps={{
+                shrink: true,
+              }}
+            />
+            <TextField
+              label="To Date"
+              type="date"
+              value={filters.toDate}
+              onChange={(e) => setFilters({ ...filters, toDate: e.target.value })}
+              fullWidth
+              sx={{ marginBottom: 2 }}
+              InputLabelProps={{
+                shrink: true,
+              }}
+            />
+            {isAdmin && (
+              <TextField
+                label="Operator ID"
+                value={filters.operator}
+                onChange={(e) => setFilters({ ...filters, operator: e.target.value })}
+                fullWidth
+                sx={{ marginBottom: 2 }}
+              />
+            )}
+            <Button
+              variant="contained"
+              onClick={handleApplyFilters}
+              disabled={loading}
             >
-              <MenuItem value="operator1">Operator 1</MenuItem>
-              <MenuItem value="operator2">Operator 2</MenuItem>
-            </Select>
-          </FormControl>
-          <Button
-            variant="contained"
-            onClick={handleApplyFilters}
-            disabled={loading}
-          >
-            {loading ? 'Loading...' : 'Load Data'}
-          </Button>
-        </CardContent>
-      </Card>
+              {loading ? 'Loading...' : 'Load Data'}
+            </Button>
+          </AccordionDetails>
+        )}
+      </Accordion>
 
       {/* Map Container */}
       <Box sx={{ flexGrow: 1, height: '100%' }}>
@@ -163,14 +199,16 @@ const InteractiveMapPage = () => {
                 position={station.position}
                 icon={station.icon}
                 eventHandlers={{
-                  click: () => handleMarkerClick(station),
+                  mouseover: (e) => {
+                    e.target.openPopup(); // Open popup on hover
+                  },
+                  mouseout: (e) => {
+                    e.target.closePopup(); // Close popup when no longer hovering
+                  },
                 }}
               >
                 <Popup>
-                  <Typography variant="body1">
-                    <strong>{station.name}</strong>
-                  </Typography>
-                  <Typography variant="body2">{station.details}</Typography>
+                  <div dangerouslySetInnerHTML={{ __html: station.details }} />
                 </Popup>
               </Marker>
             ))}
