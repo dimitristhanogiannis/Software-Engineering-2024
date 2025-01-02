@@ -19,25 +19,45 @@ import axios from 'axios';
 const DebtsPage = () => {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [operatorID, setOperatorID] = useState('');
   const [data, setData] = useState([]);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [selectedDebt, setSelectedDebt] = useState(null);
   const [totalAmount, setTotalAmount] = useState(0);
 
+  const isAdmin = sessionStorage.getItem('OpID') === 'admin'; // Check if the user is an admin
+
   const handleLoadData = async () => {
     try {
-      const operatorID = 'AM'; // Replace with dynamic operator ID if needed
+      if (!dateFrom) {
+        alert('Please select a "Date From".');
+        return;
+      }
+      if (!dateTo) {
+        alert('Please select a "Date To".');
+        return;
+      }
+      if (isAdmin && !operatorID) {
+        alert('Please provide an "Operator ID".');
+        return;
+      }
+
+      const operator = isAdmin ? operatorID : sessionStorage.getItem('OpID');
       const formattedDateFrom = new Date(dateFrom).toISOString().slice(0, 10).replace(/-/g, '');
       const formattedDateTo = new Date(dateTo).toISOString().slice(0, 10).replace(/-/g, '');
 
-      const apiUrl = `http://147.102.131.103:9115/api/owedBy/${operatorID}/${formattedDateFrom}/${formattedDateTo}`;
+      // Retrieve the token from sessionStorage
+      const token = sessionStorage.getItem('authToken');
+      if (!token) {
+        throw new Error('No authentication token found. Please log in.');
+      }
 
+      const apiUrl = `http://localhost:9115/api/owedBy/${operator}/${formattedDateFrom}/${formattedDateTo}`;
       alert(`API Call: GET ${apiUrl}`);
 
       const response = await axios.get(apiUrl, {
         headers: {
-          'X-OBSERVATORY-AUTH':
-            'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJleHAiOjE3MzU0Nzc5Njl9.UJBHpTIXeNs2-zbA-bfYQfMKTg-MvPVI5L-YTF7wAwc', // Replace with the actual auth key
+          'X-OBSERVATORY-AUTH': token,
         },
       });
 
@@ -45,7 +65,7 @@ const DebtsPage = () => {
         const fetchedData = response.data.tOpList;
 
         const formattedData = fetchedData.map((entry, index) => ({
-          id: index + 1, // Generate unique ID
+          id: index + 1,
           operator: entry.tollOpID,
           cost: entry.passesCost,
         }));
@@ -61,27 +81,7 @@ const DebtsPage = () => {
       }
     } catch (error) {
       console.error('Error loading data:', error);
-      if (error.response) {
-        const { status, data } = error.response;
-        switch (status) {
-          case 400:
-            alert(data.message || 'Invalid date format. Use YYYYMMDD.');
-            break;
-          case 401:
-            alert(data.message || 'Unauthorized access.');
-            break;
-          case 404:
-            alert(data.message || 'Operator not found.');
-            break;
-          case 500:
-            alert(data.message || 'Internal server error.');
-            break;
-          default:
-            alert('Unexpected error occurred.');
-        }
-      } else {
-        alert('Network error. Please check your connection.');
-      }
+      alert('An error occurred while loading data. Please try again.');
     }
   };
 
@@ -92,32 +92,33 @@ const DebtsPage = () => {
 
   const handleConfirmSettlement = async () => {
     try {
-      const operatorID = 'AM'; // Replace with the tag operator's dynamic ID if needed
-      const tollOperatorID = selectedDebt.operator; // The creditor operator ID
+      const operator = isAdmin ? operatorID : sessionStorage.getItem('OpID');
+      const tollOperatorID = selectedDebt.operator;
       const formattedDateFrom = new Date(dateFrom).toISOString().slice(0, 10).replace(/-/g, '');
       const formattedDateTo = new Date(dateTo).toISOString().slice(0, 10).replace(/-/g, '');
-  
-      // Construct the API URL
-      const apiUrl = `http://147.102.131.103:9115/api/settledebts/${operatorID}/${tollOperatorID}/${formattedDateFrom}/${formattedDateTo}`;
+
+      const token = sessionStorage.getItem('authToken');
+      if (!token) {
+        throw new Error('No authentication token found. Please log in.');
+      }
+
+      const apiUrl = `http://localhost:9115/api/settleDebts/${operator}/${tollOperatorID}/${formattedDateFrom}/${formattedDateTo}`;
       alert(`API Call: POST ${apiUrl}`);
 
-      // Make the API call
-      const response = await axios.post(apiUrl, {
+      const response = await axios.post(apiUrl, {}, {
         headers: {
-          'X-OBSERVATORY-AUTH':
-            'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJleHAiOjE3MzU0Nzc5Njl9.UJBHpTIXeNs2-zbA-bfYQfMKTg-MvPVI5L-YTF7wAwc', // Replace with the actual auth key
+          'X-OBSERVATORY-AUTH': token,
         },
       });
-  
+
       if (response.status === 200) {
         alert('Debt successfully settled!');
-  
-        // Update the UI to remove the settled debt
+
         const updatedData = data.filter((d) => d.id !== selectedDebt.id);
         setData(updatedData);
         const updatedTotal = updatedData.reduce((acc, row) => acc + row.cost, 0);
         setTotalAmount(updatedTotal);
-  
+
         setSelectedDebt(null);
         setConfirmOpen(false);
       } else if (response.status === 204) {
@@ -126,27 +127,7 @@ const DebtsPage = () => {
       }
     } catch (error) {
       console.error('Error settling debt:', error);
-      if (error.response) {
-        const { status, data } = error.response;
-        switch (status) {
-          case 400:
-            alert(data.message || 'Invalid date format. Use YYYYMMDD.');
-            break;
-          case 401:
-            alert(data.message || 'Unauthorized access.');
-            break;
-          case 404:
-            alert(data.message || 'Operator not found.');
-            break;
-          case 500:
-            alert(data.message || 'Internal server error.');
-            break;
-          default:
-            alert('Unexpected error occurred.');
-        }
-      } else {
-        alert('Network error. Please check your connection.');
-      }
+      alert('An error occurred while settling debt. Please try again.');
     }
   };
 
@@ -182,6 +163,14 @@ const DebtsPage = () => {
             onChange={(e) => setDateTo(e.target.value)}
             InputLabelProps={{ shrink: true }}
           />
+          {isAdmin && (
+            <TextField
+              label="Operator ID"
+              value={operatorID}
+              onChange={(e) => setOperatorID(e.target.value)}
+              InputLabelProps={{ shrink: true }}
+            />
+          )}
           <Button variant="contained" color="primary" onClick={handleLoadData}>
             Load Data
           </Button>
@@ -192,22 +181,13 @@ const DebtsPage = () => {
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  <TableCell
-                    align="center"
-                    sx={{ maxWidth: '150px', wordWrap: 'break-word', fontWeight: 'bold' }}
-                  >
+                  <TableCell align="center" sx={{ fontWeight: 'bold' }}>
                     Operator
                   </TableCell>
-                  <TableCell
-                    align="center"
-                    sx={{ maxWidth: '150px', wordWrap: 'break-word', fontWeight: 'bold' }}
-                  >
+                  <TableCell align="center" sx={{ fontWeight: 'bold' }}>
                     Cost
                   </TableCell>
-                  <TableCell
-                    align="right"
-                    sx={{ maxWidth: '100px', wordWrap: 'break-word', fontWeight: 'bold' }}
-                  >
+                  <TableCell align="right" sx={{ fontWeight: 'bold' }}>
                     Action
                   </TableCell>
                 </TableRow>
