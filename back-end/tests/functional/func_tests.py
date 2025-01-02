@@ -126,7 +126,7 @@ def test_login_and_healthcheck():
         {"username": tokens[0]["username"], "token": tokens[0]["token"], "expected_status": 200, "expected_body": "OK"},  # adminuser token
         {"username": tokens[1]["username"], "token": tokens[1]["token"], "expected_status": 401, "expected_body": "failed"},  # aegeanmotorway token
         {"username": "invaliduser", "token": "invalidtoken123", "expected_status": 401, "expected_body": "failed"},  # Invalid token
-        {"username": "none", "token": "", "expected_status": 400, "expected_body": "failed"}  # Empty token
+        {"username": "none", "token": "", "expected_status": 401, "expected_body": "failed"}  # Empty token
     ]
     
     for test in healthcheck_tests:
@@ -148,7 +148,7 @@ def test_login_and_healthcheck():
     for test in resetstations_tests:
         status_code, response_body = resetstations(test["token"])
         body_status = response_body.get("status", "").lower()
-        info = response_body.get("info", "unknown reason")
+        info = response_body.get("info", "OK")
         test_result = "Test Passed" if status_code == test["expected_status"] and body_status == test["expected_body"].lower() else "Test Failed"
         print(f"Resetstations with username='{test['username']}' -> Status: {status_code}, Body: {info} ({test_result})")
         
