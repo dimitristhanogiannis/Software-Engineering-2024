@@ -16,4 +16,9 @@ class Config(object):
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ECHO = True  # This will print out SQL queries for debugging
 
+    PREFERRED_URL_SCHEME = 'https'
+
+    SESSION_COOKIE_SECURE = True
+    REMEMBER_COOKIE_SECURE = True
+
     # ... other configuration settings (if needed) ...
