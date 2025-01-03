@@ -5,3 +5,4 @@ PyJWT
 requests
 Flask-CORS
 pymysql
+gunicorn
