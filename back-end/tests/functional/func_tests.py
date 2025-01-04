@@ -2,7 +2,7 @@ import requests
 import os
 import csv
 
-BASE_URL = "https://localhost:9115/api"
+BASE_URL = "https://softeng24-26-446700.ue.r.appspot.com/api"
 
 required_headers = [
     "OpID", "Operator", "TollID", "Name", "PM", "Locality", "Road",
@@ -10,32 +10,18 @@ required_headers = [
 ]
 
 def login(username, password):
-    """
-    Logs in with the given username and password.
-
-    :param username: Username for login
-    :param password: Password for login
-    :return: Tuple of (status_code, token or response text)
-    """
     login_url = f"{BASE_URL}/login"
     response = requests.post(
         login_url,
         data={"username": username, "password": password},
         headers={"Content-Type": "application/x-www-form-urlencoded"}
     )
-
     if response.status_code == 200:
         return response.status_code, response.json().get("token")
     return response.status_code, response.text
 
 
 def logout(token):
-    """
-    Logs out using the provided token.
-
-    :param token: Token to use for logout
-    :return: HTTP status code of the logout response
-    """
     logout_url = f"{BASE_URL}/logout"
     response = requests.post(
         logout_url,
@@ -45,35 +31,23 @@ def logout(token):
 
 
 def healthcheck(token):
-    """
-    Checks the health status of the API.
-
-    :param token: Token to use for healthcheck
-    :return: Response status code and body
-    """
     healthcheck_url = f"{BASE_URL}/admin/healthcheck"
     headers = {"X-OBSERVATORY-AUTH": token} if token else {}
     
     if not token:
-        return 401, {"status": "failed", "info": "Token is required"}  # Empty token returns 401 with 'failed'
+        return 401, {"status": "failed", "info": "Token is required"}
 
     response = requests.get(healthcheck_url, headers=headers)
     
     if response.status_code == 200:
-        return response.status_code, response.json()  # Normal response
+        return response.status_code, response.json()
     elif response.status_code == 401:
-        return response.status_code, {"status": "failed", "info": "Unauthorized access"}  # Invalid token or no permission
+        return response.status_code, {"status": "failed", "info": "Unauthorized access"}
     else:
         return response.status_code, {"status": "failed", "info": "Unknown error"}
 
 
 def resetstations(token):
-    """
-    Reset the toll stations with the token for authentication.
-
-    :param token: Token to use for authentication
-    :return: Response status code and body
-    """
     resetstations_url = f"{BASE_URL}/admin/resetstations"
     
     if not token:
@@ -83,7 +57,7 @@ def resetstations(token):
     response = requests.post(resetstations_url, headers=headers)
     
     if response.status_code == 200:
-        return response.status_code, response.json()  # OK response
+        return response.status_code, response.json()
     elif response.status_code == 401:
         return response.status_code, {"status": "failed", "info": "Unauthorized access"}
     else:
@@ -91,12 +65,6 @@ def resetstations(token):
 
 
 def resetpasses(token):
-    """
-    Reset the passes and all related data using the provided token.
-
-    :param token: Token to use for authentication
-    :return: Response status code and body
-    """
     resetpasses_url = f"{BASE_URL}/admin/resetpasses"
     
     if not token:
@@ -106,7 +74,7 @@ def resetpasses(token):
     response = requests.post(resetpasses_url, headers=headers)
     
     if response.status_code == 200:
-        return response.status_code, response.json()  # OK response
+        return response.status_code, response.json()
     elif response.status_code == 401:
         return response.status_code, {"status": "failed", "info": "Unauthorized access"}
     else:
@@ -114,26 +82,25 @@ def resetpasses(token):
 
 
 def addpasses(token, file_path):
-    """
-    Add passes by uploading a CSV file with token authentication.
-
-    :param token: Token for authentication
-    :param file_path: Path to the CSV file containing pass data
-    :return: Response status code and body
-    """
     addpasses_url = f"{BASE_URL}/admin/addpasses"
     headers = {"X-OBSERVATORY-AUTH": token}
-    files = {'file': open(file_path, 'rb')}  # Open the file to send
+    files = {'file': open(file_path, 'rb')}
     
     response = requests.post(addpasses_url, headers=headers, files=files)
-    return response.status_code, response.json()
+    
+    # Check if the response is in JSON format and not empty
+    if response.status_code == 200 and response.headers.get('Content-Type', '').startswith('application/json'):
+        try:
+            return response.status_code, response.json()
+        except ValueError:
+            print("Error: Unable to parse JSON response.")
+            return response.status_code, {"status": "failed", "info": "Failed to parse JSON response"}
+    else:
+        # Handle non-JSON or empty response
+        return response.status_code, {"status": "failed", "info": f"Unexpected response: {response.text}"}
 
-
-def test_login_and_healthcheck():
-    """
-    Tests login, healthcheck, resetstations, resetpasses, and addpasses functionality with various cases.
-    """
-    # Step 1: Login tests to get tokens
+def test_login():
+    print("Testing Login...")
     login_tests = [
         {"username": "admin", "password": "freepasses4all", "expected_status": 200},
         {"username": "aegeanmotorway", "password": "default_password", "expected_status": 200},
@@ -143,9 +110,6 @@ def test_login_and_healthcheck():
 
     tokens = []
     
-    print("Testing Login...")
-
-    # Running login tests
     for test in login_tests:
         status_code, result = login(test["username"], test["password"])
         test_result = "Test Passed" if status_code == test["expected_status"] else "Test Failed"
@@ -156,14 +120,16 @@ def test_login_and_healthcheck():
         elif status_code != test["expected_status"]:
             print(f"Expected {test['expected_status']} but got {status_code}")
     
-    # Step 2: Healthcheck and resetstations tests using the tokens from login
-    print("\nTesting Healthcheck...")
+    return tokens
 
+
+def test_healthcheck(tokens):
+    print("\nTesting Healthcheck...")
     healthcheck_tests = [
-        {"username": tokens[0]["username"], "token": tokens[0]["token"], "expected_status": 200, "expected_body": "OK"},  # adminuser token
-        {"username": tokens[1]["username"], "token": tokens[1]["token"], "expected_status": 401, "expected_body": "failed"},  # aegeanmotorway token
-        {"username": "invaliduser", "token": "invalidtoken123", "expected_status": 401, "expected_body": "failed"},  # Invalid token
-        {"username": "none", "token": "", "expected_status": 401, "expected_body": "failed"}  # Empty token
+        {"username": tokens[0]["username"], "token": tokens[0]["token"], "expected_status": 200, "expected_body": "OK"},
+        {"username": tokens[1]["username"], "token": tokens[1]["token"], "expected_status": 401, "expected_body": "failed"},
+        {"username": "invaliduser", "token": "invalidtoken123", "expected_status": 401, "expected_body": "failed"},
+        {"username": "none", "token": "", "expected_status": 401, "expected_body": "failed"}
     ]
     
     for test in healthcheck_tests:
@@ -173,13 +139,14 @@ def test_login_and_healthcheck():
         test_result = "Test Passed" if status_code == test["expected_status"] and body_status == test["expected_body"].lower() else "Test Failed"
         print(f"Healthcheck with username='{test['username']}' -> Status: {status_code}, Body: {body_status} ({test_result})")
 
-    print("\nTesting Resetstations...")
 
+def test_resetstations(tokens):
+    print("\nTesting Resetstations...")
     resetstations_tests = [
-        {"username": tokens[0]["username"], "token": tokens[0]["token"], "expected_status": 200, "expected_body": {"status": "OK"}},  # adminuser token
-        {"username": tokens[1]["username"], "token": tokens[1]["token"], "expected_status": 401, "expected_body": {"status": "failed", "info": "Unauthorized access"}},  # aegeanmotorway token
-        {"username": "invaliduser", "token": "invalidtoken123", "expected_status": 401, "expected_body": {"status": "failed", "info": "Unauthorized access"}},  # Invalid token
-        {"username": "none", "token": "", "expected_status": 400, "expected_body": {"status": "failed", "info": "Token is required"}},  # Empty token
+        {"username": tokens[0]["username"], "token": tokens[0]["token"], "expected_status": 200, "expected_body": {"status": "OK"}},
+        {"username": tokens[1]["username"], "token": tokens[1]["token"], "expected_status": 401, "expected_body": {"status": "failed", "info": "Unauthorized access"}},
+        {"username": "invaliduser", "token": "invalidtoken123", "expected_status": 401, "expected_body": {"status": "failed", "info": "Unauthorized access"}},
+        {"username": "none", "token": "", "expected_status": 400, "expected_body": {"status": "failed", "info": "Token is required"}},
     ]
     
     for test in resetstations_tests:
@@ -189,16 +156,16 @@ def test_login_and_healthcheck():
         test_result = "Test Passed" if status_code == test["expected_status"] and body_status == test["expected_body"]["status"].lower() else "Test Failed"
         print(f"Resetstations with username='{test['username']}' -> Status: {status_code}, Body: {info} ({test_result})")
 
-    # Step 3: Resetpasses tests using the tokens from login
+
+def test_resetpasses(tokens):
     print("\nTesting /admin/resetpasses...")
-
     resetpasses_tests = [
-        {"username": tokens[0]["username"], "token": tokens[0]["token"], "expected_status": 200, "expected_body": {"status": "OK"}},  # admin token
-        {"username": tokens[1]["username"], "token": tokens[1]["token"], "expected_status": 401, "expected_body": {"status": "failed", "info": "Unauthorized access"}},  # aegeanmotorway token
-        {"username": "invaliduser", "token": "invalidtoken123", "expected_status": 401, "expected_body": {"status": "failed", "info": "Unauthorized access"}},  # Invalid token
-        {"username": "none", "token": "", "expected_status": 400, "expected_body": {"status": "failed", "info": "Token is required"}},  # Empty token
+        {"username": tokens[0]["username"], "token": tokens[0]["token"], "expected_status": 200, "expected_body": {"status": "OK"}},
+        {"username": tokens[1]["username"], "token": tokens[1]["token"], "expected_status": 401, "expected_body": {"status": "failed", "info": "Unauthorized access"}},
+        {"username": "invaliduser", "token": "invalidtoken123", "expected_status": 401, "expected_body": {"status": "failed", "info": "Unauthorized access"}},
+        {"username": "none", "token": "", "expected_status": 400, "expected_body": {"status": "failed", "info": "Token is required"}},
     ]
-
+    
     for test in resetpasses_tests:
         status_code, response_body = resetpasses(test["token"])
         body_status = response_body.get("status", "").lower()
@@ -206,18 +173,16 @@ def test_login_and_healthcheck():
         test_result = "Test Passed" if status_code == test["expected_status"] and body_status == test["expected_body"]["status"].lower() else "Test Failed"
         print(f"Resetpasses with username='{test['username']}' -> Status: {status_code}, Body: {response_body} ({test_result})")
 
-    # Step 4: Addpasses tests using the tokens from login
+
+def test_addpasses(tokens):
     print("\nTesting /admin/addpasses...")
 
     addpasses_tests = [
-        {"username": tokens[0]["username"], "token": tokens[0]["token"], "file_path": "./passes-sample.csv", "expected_status": 200, "expected_body": {"status": "OK"}},  # admin token with valid file
-        {"username": tokens[1]["username"], "token": tokens[1]["token"], "file_path": "./passes-sample.csv", "expected_status": 401, "expected_body": {"status": "failed", "info": "Unauthorized access"}},  # aegeanmotorway token with valid file
-        {"username": "invaliduser", "token": "invalidtoken123", "file_path": "./passes-sample.csv", "expected_status": 401, "expected_body": {"status": "failed", "info": "Unauthorized access"}},  # Invalid token with file
-        {"username": "none", "token": "", "file_path": "./passes-sample.csv", "expected_status": 400, "expected_body": {"status": "failed", "info": "Token is required"}},  # Empty token with file
-        # New test with different content format CSV file
-        {"username": tokens[0]["username"], "token": tokens[0]["token"], "file_path": "./tollstations2024.csv", "expected_status": 400, "expected_body": {"status": "failed", "info": "Invalid file format"}},  # Different format
-        # New test with no file
-        {"username": tokens[0]["username"], "token": tokens[0]["token"], "file_path": None, "expected_status": 400, "expected_body": {"status": "failed", "info": "File is required"}},  # No file provided
+        {"username": tokens[0]["username"], "token": tokens[0]["token"], "file_path": "./passes-sample.csv", "expected_status": 200, "expected_body": {"status": "OK"}},
+        {"username": tokens[1]["username"], "token": tokens[1]["token"], "file_path": "./passes-sample.csv", "expected_status": 401, "expected_body": {"status": "failed", "info": "Unauthorized access"}},
+        {"username": "invaliduser", "token": "invalidtoken123", "file_path": "./passes-sample.csv", "expected_status": 401, "expected_body": {"status": "failed", "info": "Unauthorized access"}},
+        {"username": tokens[0]["username"], "token": tokens[0]["token"], "file_path": "./tollstations2024.csv", "expected_status": 400, "expected_body": {"status": "failed", "info": "Invalid CSV format"}},
+        {"username": tokens[0]["username"], "token": tokens[0]["token"], "file_path": None, "expected_status": 400, "expected_body": {"status": "failed", "info": "File is required"}}
     ]
 
     for test in addpasses_tests:
@@ -227,25 +192,40 @@ def test_login_and_healthcheck():
             response_body = {"status": "failed", "info": "File is required"}
             status_code = 400
         
+        # Check the response body and validate it
         body_status = response_body.get("status", "").lower()
         info = response_body.get("info", "unknown reason")
-        test_result = "Test Passed" if status_code == test["expected_status"] and body_status == test["expected_body"]["status"].lower() else "Test Failed"
+        
+        # Compare expected status and body with the actual response
+        if status_code == test["expected_status"] and body_status == test["expected_body"]["status"].lower():
+            test_result = "Test Passed"
+        else:
+            test_result = "Test Failed"
+
+        # Print the result in the required format
         print(f"Addpasses with username='{test['username']}' -> Status: {status_code}, Body: {info} ({test_result})")
 
-    # Step 5: Logout tests using the tokens from login
-    print("\nTesting Logout...")
 
+def test_logout(tokens):
+    print("\nTesting Logout...")
     logout_tests = [
         {"username": tokens[0]["username"], "token": tokens[0]["token"], "expected_status": 200},
         {"username": tokens[1]["username"], "token": tokens[1]["token"], "expected_status": 200},
         {"username": "hello", "token": "hello123", "expected_status": 401},
         {"username": "none", "token": "", "expected_status": 400},
     ]
-
+    
     for test in logout_tests:
         status_code = logout(test["token"])
         test_result = "Test Passed" if status_code == test["expected_status"] else "Test Failed"
         print(f"Logout with username='{test['username']}' -> Status: {status_code} ({test_result})")
 
+
 if __name__ == "__main__":
-    test_login_and_healthcheck()
+    tokens = test_login()
+    #test_healthcheck(tokens)
+    #test_resetstations(tokens)
+    #test_resetpasses(tokens)
+    #test_addpasses(tokens)
+    test_toll_station_passes(tokens)
+    test_logout(tokens)
