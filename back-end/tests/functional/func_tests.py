@@ -2,7 +2,7 @@ import requests
 import os
 import csv
 
-BASE_URL = "http://localhost:9115/api"
+BASE_URL = "https://localhost:9115/api"
 
 required_headers = [
     "OpID", "Operator", "TollID", "Name", "PM", "Locality", "Road",
