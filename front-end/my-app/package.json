@@ -1,5 +1,6 @@
 {
   "name": "my-app",
+  "homepage": "https://ntua-el14203.github.io/toll/",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -7,7 +8,9 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "predeploy": "npm run build",
+    "deploy": "gh-pages -d dist"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
@@ -19,7 +22,6 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-leaflet": "^4.2.1",
-    "react-leaflet-cluster": "^2.1.0",
     "react-router-dom": "^7.1.1"
   },
   "devDependencies": {
