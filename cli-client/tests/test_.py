@@ -47,18 +47,112 @@ def test_healthcheck(runner):
     assert result.exit_code == 0
     assert "OK" in result.output  # Check if healthcheck text is part of output
 
-def test_tollstationpasses(runner):
+def test_tollstationpasses_1(runner):
     """Test the tollstationpasses functionality"""
     # Simulate a login
     runner.invoke(cli, ['login', '--username', 'admin', '--password', 'freepasses4all'])
 
     # Test tollstationpasses command with valid parameters
-    result = runner.invoke(cli, ['tollstationpasses', '--station', '1', '--from_date', '20240101', '--to_date', '20240102', '--format', 'json'])
+    result = runner.invoke(cli, ['tollstationpasses', '--station', 'NAO38', '--from_date', '20220101', '--to_date', '20220114', '--format', 'csv'])
     runner.invoke(cli, ['logout'])
 
     # Check if the command executed successfully
     assert result.exit_code == 0
-    assert "{" in result.output  # If JSON is returned, check if output contains '{' (start of JSON)
+    assert 'stationID,' in result.output  # If JSON is returned, check if output contains '{' (start of JSON)
+
+
+
+def test_chargesby_1(runner):
+    """Test the chargesby command."""
+    runner.invoke(cli, ['login', '--username', 'admin', '--password', 'freepasses4all'])
+
+    result = runner.invoke(cli, ['chargesby', '--opid', 'NO', '--from_date', '20220101', '--to_date', '20220114', '--format', 'csv'])
+    runner.invoke(cli, ['logout'])
+
+    assert result.exit_code == 0
+    assert 'tollOpID,' in result.output  
+
+
+def test_passanalysis_1(runner):
+    """Test the passanalysis command."""
+    runner.invoke(cli, ['login', '--username', 'admin', '--password', 'freepasses4all'])
+
+    result = runner.invoke(cli, ['passanalysis', '--stationop', 'NAO', '--tagop', 'NO', '--from_date', '20220101', '--to_date', '20220114', '--format', 'csv'])
+    runner.invoke(cli, ['logout'])
+
+    assert result.exit_code == 0
+    assert 'stationOpID,' in result.output 
+
+def test_passescost_1(runner):
+    """Test the passescost command."""
+    runner.invoke(cli, ['login', '--username', 'admin', '--password', 'freepasses4all'])
+
+    result = runner.invoke(cli, ['passescost', '--stationop', 'NO', '--tagop', 'NAO', '--from_date', '20220101', '--to_date', '20220114', '--format', 'csv'])
+    runner.invoke(cli, ['logout'])
+
+    assert result.exit_code == 0
+    assert 'tollOpID,' in result.output  
+
+
+
+def test_tollstationpasses_2(runner):
+    """Test the tollstationpasses functionality"""
+    # Simulate a login
+    runner.invoke(cli, ['login', '--username', 'admin', '--password', 'freepasses4all'])
+
+    # Test tollstationpasses command with valid parameters
+    result = runner.invoke(cli, ['tollstationpasses', '--station', 'NAO38', '--from_date', '20220101', '--to_date', '20220114', '--format', 'json'])
+    runner.invoke(cli, ['logout'])
+
+    # Check if the command executed successfully
+    assert result.exit_code == 0
+    assert '{' in result.output  # If JSON is returned, check if output contains '{' (start of JSON)
+
+
+
+def test_chargesby_2(runner):
+    """Test the chargesby command."""
+    runner.invoke(cli, ['login', '--username', 'admin', '--password', 'freepasses4all'])
+
+    result = runner.invoke(cli, ['chargesby', '--opid', 'NO', '--from_date', '20220101', '--to_date', '20220114', '--format', 'json'])
+    runner.invoke(cli, ['logout'])
+
+    assert result.exit_code == 0
+    assert '{' in result.output  
+
+
+def test_passanalysis_2(runner):
+    """Test the passanalysis command."""
+    runner.invoke(cli, ['login', '--username', 'admin', '--password', 'freepasses4all'])
+
+    result = runner.invoke(cli, ['passanalysis', '--stationop', 'NAO', '--tagop', 'NO', '--from_date', '20220101', '--to_date', '20220114', '--format', 'json'])
+    runner.invoke(cli, ['logout'])
+
+    assert result.exit_code == 0
+    assert '{' in result.output 
+
+
+def test_passescost_2(runner):
+    """Test the passescost command."""
+    runner.invoke(cli, ['login', '--username', 'admin', '--password', 'freepasses4all'])
+
+    result = runner.invoke(cli, ['passescost', '--stationop', 'NO', '--tagop', 'NAO', '--from_date', '20220101', '--to_date', '20220114', '--format', 'json'])
+    runner.invoke(cli, ['logout'])
+
+    assert result.exit_code == 0
+    assert '{' in result.output  
+
+
+def test_resetpasses(runner):
+    """Test the resetpasses command."""
+    runner.invoke(cli, ['login', '--username', 'admin', '--password', 'freepasses4all'])
+
+    result = runner.invoke(cli, ['resetpasses'])
+    runner.invoke(cli, ['logout'])
+    
+    assert result.exit_code == 0
+    assert 'Pass data reset successfully' in result.output
+
 
 def test_addpasses(runner):
     """Test the addpasses functionality"""
@@ -73,16 +167,6 @@ def test_addpasses(runner):
     assert "Passes uploaded successfully" in result.output
 
 
-def test_resetpasses(runner):
-    """Test the resetpasses command."""
-    runner.invoke(cli, ['login', '--username', 'admin', '--password', 'freepasses4all'])
-
-    result = runner.invoke(cli, ['resetpasses'])
-    runner.invoke(cli, ['logout'])
-    
-    assert result.exit_code == 0
-    assert 'Pass data reset successfully' in result.output
-
 def test_resetstations(runner):
     """Test the resetstations command."""
     runner.invoke(cli, ['login', '--username', 'admin', '--password', 'freepasses4all'])
@@ -91,34 +175,3 @@ def test_resetstations(runner):
     runner.invoke(cli, ['logout'])
     assert result.exit_code == 0
     assert 'Toll station data reset successfully' in result.output
-
-def test_chargesby(runner):
-    """Test the chargesby command."""
-    runner.invoke(cli, ['login', '--username', 'admin', '--password', 'freepasses4all'])
-
-    result = runner.invoke(cli, ['chargesby', '--opid', '', '--from_date', '20240101', '--to_date', '20240131', '--format', 'json'])
-    runner.invoke(cli, ['logout'])
-
-    assert result.exit_code == 0
-    assert 'chargesBy' in result.output  # Adjust based on actual output format
-
-
-def test_passanalysis(runner):
-    """Test the passanalysis command."""
-    runner.invoke(cli, ['login', '--username', 'admin', '--password', 'freepasses4all'])
-
-    result = runner.invoke(cli, ['passanalysis', '--stationop', 'station1', '--tagop', 'tag1', '--from_date', '20240101', '--to_date', '20240131', '--format', 'csv'])
-    runner.invoke(cli, ['logout'])
-
-    assert result.exit_code == 0
-    assert 'Analysis result' in result.output  # Adjust based on actual output
-
-def test_passescost(runner):
-    """Test the passescost command."""
-    runner.invoke(cli, ['login', '--username', 'admin', '--password', 'freepasses4all'])
-
-    result = runner.invoke(cli, ['passescost', '--stationop', 'station1', '--tagop', 'tag1', '--from_date', '20240101', '--to_date', '20240131', '--format', 'csv'])
-    runner.invoke(cli, ['logout'])
-
-    assert result.exit_code == 0
-    assert 'Cost result' in result.output  # Adjust based on actual output
