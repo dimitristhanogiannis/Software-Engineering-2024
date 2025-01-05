@@ -86,12 +86,12 @@ def authenticated_request(endpoint, method="GET", data=None, files=None, ctx=Non
 
 @click.command()
 @click.option("--username", required=True, help="Username")
-@click.option("--password", required=True, help="Password")
+@click.option("--passw", required=True, help="Password")
 @click.pass_context
-def login(ctx, username, password):
+def login(ctx, username, passw):
     """Login to the system."""
     url = f"{BASE_URL}/login"
-    data = {"username": username, "password": password}
+    data = {"username": username, "password": passw}
     headers = {"Content-Type": "application/x-www-form-urlencoded"}
     
     try:
