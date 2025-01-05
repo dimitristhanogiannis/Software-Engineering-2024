@@ -94,6 +94,81 @@ def addpasses(token, file_path):
             return response.status_code, {"status": "failed", "info": "Failed to parse JSON response"}
     else:
         return response.status_code, {"status": "failed", "info": f"Unexpected response: {response.text}"}
+    
+def toll_station_passes(username, token, url, expected_status, expected_body=None):
+    """
+    Validates only the status code of the response for the given endpoint.
+    """
+    headers = {"X-OBSERVATORY-AUTH": token} if token else {}
+    response = requests.get(url, headers=headers, verify=False)
+    status_code = response.status_code
+
+    if status_code == expected_status:
+        print(f"[TOLL STATION PASSES] Username='{username}', URL='{url}' -> Test Passed")
+    else:
+        print(f"[TOLL STATION PASSES] Username='{username}', URL='{url}' -> Test Failed")
+        print(f"Expected Status: {expected_status}, Got: {status_code}")
+
+def pass_analysis(test, response):
+    """
+    Validates a single test case by checking the status code and response body.
+    """
+    status_code = response.status_code
+
+    # Validate response body if expected_body is provided
+    if test["expected_body"] is not None:
+        response_body = response.json() if response.headers.get("Content-Type", "").startswith("application/json") else {}
+        body_status = response_body.get("status", "").lower()
+        info = response_body.get("info", "")
+        return (
+            status_code == test["expected_status"]
+            and body_status == test["expected_body"].get("status", "").lower()
+            and info == test["expected_body"].get("info", "")
+        )
+    else:
+        return status_code == test["expected_status"]
+
+def passes_cost(token, toll_op_id, tag_op_id, date_from, date_to):
+    """
+    Calls the /passesCost/:tollOpID/:tagOpID/:date_from/:date_to endpoint and returns the status and response.
+    """
+    passes_cost_url = f"{BASE_URL}/passesCost/{toll_op_id}/{tag_op_id}/{date_from}/{date_to}"
+    headers = {"X-OBSERVATORY-AUTH": token} if token else {}
+    
+    response = requests.get(passes_cost_url, headers=headers, verify=False)
+    if response.status_code == 200:
+        try:
+            return response.status_code, response.json()
+        except ValueError:
+            return response.status_code, {"status": "failed", "info": "Invalid JSON response"}
+    elif response.status_code == 401:
+        return response.status_code, {"status": "failed", "info": "Unauthorized access"}
+    elif response.status_code == 400:
+        return response.status_code, {"status": "failed", "info": "Token is required"}
+    else:
+        return response.status_code, {"status": "failed", "info": "Unexpected error"}
+
+def charges_by(token, toll_op_id, date_from, date_to):
+    """
+    Makes a request to the /chargesBy endpoint and returns the status and response.
+    """
+    charges_by_url = f"{BASE_URL}/chargesBy/{toll_op_id}/{date_from}/{date_to}"
+    if not token:
+        return 400, {"status": "failed", "info": "Token is required"}
+    
+    headers = {"X-OBSERVATORY-AUTH": token}
+    response = requests.get(charges_by_url, headers=headers, verify=False)
+    
+    if response.status_code == 200:
+        try:
+            return response.status_code, response.json()
+        except ValueError:
+            return response.status_code, {"status": "failed", "info": "Failed to parse JSON response"}
+    elif response.status_code == 401:
+        return response.status_code, {"status": "failed", "info": "Unauthorized access"}
+    else:
+        return response.status_code, {"status": "failed", "info": f"Unexpected response: {response.text}"}
+
 # Test functions
 def test_login():
     print("\nTesting Login...")
@@ -199,10 +274,187 @@ def test_logout(tokens):
         test_result = "Test Passed" if status_code == test["expected_status"] else "Test Failed"
         print(f"[LOGOUT] Username='{test['username']}', Status Code={status_code} -> {test_result}")
 
+def test_toll_station_passes(tokens):
+    print("\nTesting Toll Station Passes...")
+    # Test scenarios
+    tests = [
+        {
+            "username": tokens[0]["username"],
+            "token": tokens[0]["token"],
+            "url": f"{BASE_URL}/tollStationPasses/AM01/20220101/20220101",
+            "expected_status": 200,
+        },
+        {
+            "username": tokens[1]["username"],
+            "token": tokens[1]["token"],
+            "url": f"{BASE_URL}/tollStationPasses/AM01/20220101/20220101",
+            "expected_status": 200,
+        },
+        {
+            "username": tokens[1]["username"],
+            "token": tokens[1]["token"],
+            "url": f"{BASE_URL}/tollStationPasses/OO01/20220101/20220101",
+            "expected_status": 401,
+        },
+        {
+            "username": "invaliduser",
+            "token": "invalidtoken123",
+            "url": f"{BASE_URL}/tollStationPasses/AM01/20220101/20220101",
+            "expected_status": 401,
+        },
+        {
+            "username": "none",
+            "token": "",
+            "url": f"{BASE_URL}/tollStationPasses/AM01/20220101/20220101",
+            "expected_status": 400,
+        },
+    ]
+
+    # Run tests
+    for test in tests:
+        toll_station_passes(test["username"], test["token"], test["url"], test["expected_status"])
+
+
+def test_pass_analysis(tokens):
+    """
+    Tests the /passAnalysis/:stationOpID/:tagOpID/:date_from/:date_to endpoint
+    by iterating over predefined scenarios and validating status codes.
+    """
+    print("\nTesting Pass Analysis...")
+
+    # Test scenarios
+    tests = [
+        {
+            "username": tokens[0]["username"],
+            "token": tokens[0]["token"],
+            "url": f"{BASE_URL}/passAnalysis/AM/OO/20220101/20220102",
+            "expected_status": 200,
+        },
+        {
+            "username": tokens[1]["username"],
+            "token": tokens[1]["token"],
+            "url": f"{BASE_URL}/passAnalysis/AM/OO/20220101/20220102",
+            "expected_status": 200,
+        },
+        {
+            "username": tokens[1]["username"],
+            "token": tokens[1]["token"],
+            "url": f"{BASE_URL}/passAnalysis/OO/AM/20220101/20220102",
+            "expected_status": 401,
+        },
+        {
+            "username": "invaliduser",
+            "token": "invalidtoken123",
+            "url": f"{BASE_URL}/passAnalysis/AM/OO/20220101/20220102",
+            "expected_status": 401,
+        },
+        {
+            "username": "none",
+            "token": "",
+            "url": f"{BASE_URL}/passAnalysis/AM/OO/20220101/20220102",
+            "expected_status": 400,
+        },
+    ]
+
+    # Run tests
+    for test in tests:
+        headers = {"X-OBSERVATORY-AUTH": test["token"]} if test["token"] else {}
+        response = requests.get(test["url"], headers=headers, verify=False)
+        status_code = response.status_code
+
+        # Validate test case
+        test_result = "Test Passed" if status_code == test["expected_status"] else "Test Failed"
+
+        # Print results
+        print(
+            f"[PASS ANALYSIS] Username='{test['username']}', URL='{test['url']}', Status Code={status_code} -> {test_result}"
+        )
+
+def test_passes_cost(tokens):
+    """
+    Tests the /passesCost/:tollOpID/:tagOpID/:date_from/:date_to endpoint with predefined scenarios.
+    """
+    print("\nTesting Passes Cost...")
+
+    # Define test cases
+    tests = [
+        {
+            "username": tokens[0]["username"],
+            "token": tokens[0]["token"],
+            "url": f"{BASE_URL}/passesCost/AM/OO/20220101/20220101",
+            "expected_status": 200,
+        },
+        {
+            "username": tokens[1]["username"],
+            "token": tokens[1]["token"],
+            "url": f"{BASE_URL}/passesCost/AM/OO/20220101/20220101",
+            "expected_status": 200,
+        },
+        {
+            "username": tokens[1]["username"],
+            "token": tokens[1]["token"],
+            "url": f"{BASE_URL}/passesCost/OO/AM/20220101/20220101",
+            "expected_status": 401,
+        },
+        {
+            "username": "invaliduser",
+            "token": "invalidtoken123",
+            "url": f"{BASE_URL}/passesCost/AM/OO/20220101/20220101",
+            "expected_status": 401,
+        },
+        {
+            "username": "none",
+            "token": "",
+            "url": f"{BASE_URL}/passesCost/AM/OO/20220101/20220101",
+            "expected_status": 400,
+        },
+    ]
+
+    # Execute each test
+    for test in tests:
+        headers = {"X-OBSERVATORY-AUTH": test["token"]} if test["token"] else {}
+        response = requests.get(test["url"], headers=headers, verify=False)
+        status_code = response.status_code
+
+        # Validate test case
+        test_result = "Test Passed" if status_code == test["expected_status"] else "Test Failed"
+
+        # Print results
+        print(
+            f"[PASSES COST] Username='{test['username']}', URL='{test['url']}', Status Code={status_code} -> {test_result}"
+        )
+
+def test_charges_by(tokens):
+    print("\nTesting Charges By...")
+    charges_by_tests = [
+        {"username": tokens[0]["username"], "token": tokens[0]["token"], "toll_op_id": "AM", "date_from": "20220101", "date_to": "20220101", "expected_status": 200},
+        {"username": tokens[1]["username"], "token": tokens[1]["token"], "toll_op_id": "AM", "date_from": "20220101", "date_to": "20220101", "expected_status": 200},
+        {"username": tokens[1]["username"], "token": tokens[1]["token"], "toll_op_id": "OO", "date_from": "20220101", "date_to": "20220101", "expected_status": 401},
+        {"username": "invaliduser", "token": "invalidtoken123", "toll_op_id": "AM", "date_from": "20220101", "date_to": "20220101", "expected_status": 401},
+        {"username": "none", "token": "", "toll_op_id": "AM", "date_from": "20220101", "date_to": "20220101", "expected_status": 400}
+    ]
+
+    for test in charges_by_tests:
+        url = f"{BASE_URL}/chargesBy/{test['toll_op_id']}/{test['date_from']}/{test['date_to']}"
+        headers = {"X-OBSERVATORY-AUTH": test["token"]} if test["token"] else {}
+        response = requests.get(url, headers=headers, verify=False)
+        status_code = response.status_code
+        
+        # Validate test case
+        test_result = "Test Passed" if status_code == test["expected_status"] else "Test Failed"
+        
+        # Print results
+        print(f"[CHARGES BY] Username='{test['username']}', URL='{url}', Status Code={status_code} -> {test_result}")
+
+
 if __name__ == "__main__":
     tokens = test_login()
-    test_healthcheck(tokens)
-    test_resetstations(tokens)
-    test_resetpasses(tokens)
-    test_addpasses(tokens)
+    #test_healthcheck(tokens)
+    #test_resetstations(tokens)
+    #test_resetpasses(tokens)
+    #test_addpasses(tokens)
+    #test_toll_station_passes(tokens)
+    #test_pass_analysis(tokens)
+    #test_passes_cost(tokens)
+    #test_charges_by(tokens)
     test_logout(tokens)

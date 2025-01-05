@@ -73,7 +73,7 @@ def authenticate():
         
         # Check if token exists
         if not token:
-            return {"message": "X-OBSERVATORY-AUTH header is missing"}, 401
+            return {"message": "X-OBSERVATORY-AUTH header is missing"}, 400
         
         # Check if the token is blacklisted
         if is_token_invalidated(token):
@@ -206,7 +206,7 @@ def healthcheck_service():
         # If everything is successful, return status OK along with dbconnection and counts
         return {
             "status": "OK",
-            "dbconnection": "avnadmin:@mysql-22581c37-softeng2426.g.aivencloud.com:11653",
+            "dbconnection": "avnadmin@mysql-22581c37-softeng2426.g.aivencloud.com:11653",
             "n_stations": n_stations,
             "n_tags": n_tags,
             "n_passes": n_passes
@@ -216,14 +216,14 @@ def healthcheck_service():
         # In case of a database error, return failed status and dbconnection, with error message
         return {
             "status": "failed",
-            "dbconnection": "avnadmin:@mysql-22581c37-softeng2426.g.aivencloud.com:11653",
+            "dbconnection": "avnadmin@mysql-22581c37-softeng2426.g.aivencloud.com:11653",
             "error": f"Database error: {str(e)}"
         }
     except Exception as e:
         # In case of an unexpected error, return failed status and dbconnection, with error message
         return {
             "status": "failed",
-            "dbconnection": "avnadmin:@mysql-22581c37-softeng2426.g.aivencloud.com:11653",
+            "dbconnection": "avnadmin@mysql-22581c37-softeng2426.g.aivencloud.com:11653",
             "error": f"Unexpected error: {str(e)}"
         }
 
