@@ -22,4 +22,5 @@ add to environment variables in path the directory of the cli-client
 
 # General Testing and Dev Tools
 pip install pytest click
+pip install requests_toolbelt
 
