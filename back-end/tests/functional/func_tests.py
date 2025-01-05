@@ -228,9 +228,9 @@ def test_logout(tokens):
 
 if __name__ == "__main__":
     tokens = test_login()
-    #test_healthcheck(tokens)
-    #test_resetstations(tokens)
-    #test_resetpasses(tokens)
+    test_healthcheck(tokens)
+    test_resetstations(tokens)
+    test_resetpasses(tokens)
     test_addpasses(tokens)
     #test_toll_station_passes(tokens)
     test_logout(tokens)
