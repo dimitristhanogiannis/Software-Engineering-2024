@@ -157,6 +157,11 @@ def logout_service(auth_header):
             return {"message": "Empty token provided"}, 400  # Return 400 for empty token
 
         # Proceed with the usual processing if token is present
+         # Check if the token is empty
+        token = auth_header.strip()  # Strip any surrounding whitespaces
+        if not token:
+            return {"message": "Empty token provided"}, 400  # Return 400 for empty token
+        # Proceed with the usual processing if token is present
         token = token.replace("Bearer ", "")
         decoded_data = decode_token(token)
 
