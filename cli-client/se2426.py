@@ -6,9 +6,11 @@ import requests
 import json
 import os
 from requests_toolbelt.multipart.encoder import MultipartEncoder
+import urllib3
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 
-BASE_URL = "http://localhost:9115/api"
+BASE_URL = "https://localhost:9115/api"
 TOKEN_FILE = os.path.join(os.path.expanduser("~"), ".toll_cli_token")
 
 class Session:
@@ -75,7 +77,7 @@ def authenticated_request(endpoint, method="GET", data=None, files=None, ctx=Non
     headers = {"X-OBSERVATORY-AUTH": token}
     url = f"{BASE_URL}/{endpoint}"
     try:
-        response = requests.request(method, url, headers=headers, json=data, files=files)
+        response = requests.request(method, url, headers=headers, json=data, files=files, verify=False)
         return response
     except requests.RequestException as e:
         click.echo(f"Request failed: {str(e)}")
@@ -93,7 +95,7 @@ def login(ctx, username, password):
     headers = {"Content-Type": "application/x-www-form-urlencoded"}
     
     try:
-        response = requests.post(url, data=data, headers=headers)
+        response = requests.post(url, data=data, headers=headers, verify=False)
         
         if response.status_code == 200:
             token = response.json().get("token")
@@ -116,7 +118,7 @@ def logout(ctx):
 
     url = f"{BASE_URL}/logout"
     headers = {"X-OBSERVATORY-AUTH": token}
-    response = requests.post(url, headers=headers)
+    response = requests.post(url, headers=headers, verify=False)
 
     if response.status_code == 200:
         ctx.obj.set_token(None)
@@ -255,7 +257,7 @@ def addpasses(ctx, source):
                 "Content-Type": m.content_type  # Correct Content-Type for multipart form data
             }
             click.echo(f"Uploading file: {source}")
-            response = requests.post(f"{BASE_URL}/{endpoint}", headers=headers, data=m)
+            response = requests.post(f"{BASE_URL}/{endpoint}", headers=headers, data=m, verify=False)
 
             if response.status_code == 200:
                 click.echo("Passes uploaded successfully.")
