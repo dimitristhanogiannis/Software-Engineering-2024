@@ -150,7 +150,7 @@ class Logout(Resource):
         try:
             token = request.headers.get('X-OBSERVATORY-AUTH')
             if not token:
-                return return_in_format({"message": "Missing token"}, 401, "logout_response")
+                return return_in_format({"message": "Missing token"}, 400, "logout_response")
 
             # Call logout_service and check its response
             logout_response = logout_service(token)
