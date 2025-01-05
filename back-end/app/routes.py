@@ -1,5 +1,3 @@
-#Εδω θα ορίζουμε όλα τα endpoints
-
 from flask import jsonify, request, Response
 from flask_restful import Resource, reqparse
 from app import api
@@ -69,42 +67,52 @@ def convert_to_csv(data, extra_data=None):
 
 def return_in_format(response_data, status_code, filename):
     """
-    Helper function to return the response in either JSON or CSV format,
-    using the provided `convert_to_csv` function without modifications.
+    Helper function to return the response in either JSON or CSV format.
+
+    Args:
+        response_data: The data to be returned in the response.
+        status_code: The HTTP status code for the response.
+        filename: The name of the file to be used for CSV download.
+
+    Returns:
+        Response: The formatted response, either JSON or CSV.
     """
+    # If response_data is a tuple, unpack it to get the actual data and the status code
     if isinstance(response_data, tuple):
         response_data, status_code = response_data
 
-    format_type = request.args.get("format", "json").lower()
-
-    try:
-        if format_type == "csv":
-            # Prepare extra_data if available
-            extra_data = response_data.get("extra_data") if isinstance(response_data, dict) and "extra_data" in response_data else None
-            
-            # Prepare data for conversion
-            data = response_data.get("data") if isinstance(response_data, dict) and "data" in response_data else response_data
-            
-            # Convert to CSV
-            csv_data = convert_to_csv(data, extra_data)
-
-            # Return as CSV response
+    # If the status code is 405, handle it specifically for CSV format
+    if status_code == 405:
+        format_type = request.args.get('format', 'json').lower()
+        if format_type == 'csv':
+            # Generate CSV data for Method Not Allowed error
+            csv_data = "Error,Method Not Allowed\nMessage,This method is not allowed for the requested resource."
             return Response(
                 csv_data,
-                mimetype="text/csv",
+                mimetype='text/csv',
                 status=status_code,
-                headers={"Content-Disposition": f"attachment;filename={filename}.csv"},
+                headers={'Content-Disposition': f'attachment;filename={filename}.csv'}
             )
-        else:
-            # Default to JSON response
-            return jsonify(response_data), status_code
-    except Exception as e:
-        error_message = {
-            "status": "failed",
-            "info": f"Error in formatting response: {str(e)}"
-        }
-        return jsonify(error_message), 500
+    
+    # Check format query parameter (default to JSON)
+    format_type = request.args.get('format', 'json').lower()
 
+    if format_type == 'csv':
+        # Convert the response data to CSV (assuming response_data is a list of dictionaries)
+        if isinstance(response_data, list):
+            csv_data = convert_to_csv(response_data)  # Convert list of dicts to CSV
+        else:
+            # If the response data is not a list, put it in a list for CSV conversion
+            csv_data = convert_to_csv([response_data])  # Wrap response in a list for CSV conversion
+        return Response(
+            csv_data,
+            mimetype='text/csv',
+            status=status_code,
+            headers={'Content-Disposition': f'attachment;filename={filename}.csv'}
+        )
+    else:
+        # Default response in JSON format
+        return response_data, status_code
 
     
 # Base URL: https://localhost:9115/api
@@ -170,36 +178,22 @@ class Healthcheck(Resource):
 
             # Check if authenticate() returns an error response
             if isinstance(auth_response, tuple):
-                return return_in_format(self._generate_failed_response(), 401, "healthcheck_response")
+                return return_in_format(auth_response[0], auth_response[1], "healthcheck_response")
 
             # Check if the authenticated user is an admin
             user_id = auth_response.get("user_id")
             user = User.query.get(user_id)
             if not user or not user.admin:
-                return return_in_format(self._generate_failed_response(), 401, "healthcheck_response")
+                return return_in_format({"message": "Unauthorized"}, 401, "healthcheck_response")
 
             # Proceed with healthcheck
             status = healthcheck_service()
 
-            # If status is failed, return 401 with the same structure
-            if status["status"] == "failed":
-                return return_in_format(self._generate_failed_response(), 401, "healthcheck_response")
-
-            # Otherwise return successful status with 200
+            # Return the response with appropriate status code
             return return_in_format(status, 200, "healthcheck_response")
 
         except Exception as e:
-            # Return failed status with 401 and the required structure in case of unexpected error
-            return return_in_format(self._generate_failed_response(), 401, "healthcheck_response")
-
-    def _generate_failed_response(self):
-        """
-        Helper function to return the failed response structure.
-        """
-        return {
-            "status": "failed",
-            "dbconnection": "avnadmin:AVNS_OJ4RJ24YF3BvqX6-ZxR@mysql-22581c37-softeng2426.g.aivencloud.com:11653"
-        }
+            return return_in_format({"message": f"Unexpected error: {str(e)}"}, 500, "healthcheck_response")
 
 
 class ResetStations(Resource):
@@ -263,9 +257,6 @@ class AddPasses(Resource):
         try:
             # Authenticate and check admin
             auth_response = authenticate()
-            token = request.headers.get("Authorization", "").strip()
-            if token == "":
-                return return_in_format({"status": "failed", "info": "Token is empty"}, 400, "add_passes_response")
             if isinstance(auth_response, tuple):
                 return return_in_format({"status": "failed", "info": "Authentication failed"}, 401, "add_passes_response")
 
@@ -288,11 +279,6 @@ class AddPasses(Resource):
 
             # Process the file
             result = add_passes(file)
-
-            if result["status"] == "failed" and "format" in result["info"].lower():
-                return return_in_format(result, 400, "add_passes_response")
-
-            # Commit the transaction only if the result is successful
             db.session.commit()
 
             # Return the response in the selected format
@@ -300,9 +286,7 @@ class AddPasses(Resource):
 
         except Exception as e:
             db.session.rollback()
-            error_message = f"Unexpected error: {str(e)}"
-            print(f"Error in AddPasses: {error_message}")
-            return return_in_format({"status": "failed", "info": error_message}, 500, "add_passes_response")
+            return return_in_format({"status": "failed", "info": f"Unexpected error: {str(e)}"}, 500, "add_passes_response")
 
         finally:
             db.session.close()

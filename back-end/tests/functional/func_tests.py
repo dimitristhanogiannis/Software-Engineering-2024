@@ -1,8 +1,11 @@
 import requests
 import os
 import csv
+import urllib3
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-BASE_URL = "https://softeng24-26-446700.ue.r.appspot.com/api"
+
+BASE_URL = "https://localhost:9115/api"
 
 required_headers = [
     "OpID", "Operator", "TollID", "Name", "PM", "Locality", "Road",
@@ -14,7 +17,8 @@ def login(username, password):
     response = requests.post(
         login_url,
         data={"username": username, "password": password},
-        headers={"Content-Type": "application/x-www-form-urlencoded"}
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+        verify=False
     )
     if response.status_code == 200:
         return response.status_code, response.json().get("token")
@@ -25,7 +29,8 @@ def logout(token):
     logout_url = f"{BASE_URL}/logout"
     response = requests.post(
         logout_url,
-        headers={"X-OBSERVATORY-AUTH": token}
+        headers={"X-OBSERVATORY-AUTH": token},
+        verify=False
     )
     return response.status_code
 
@@ -37,7 +42,7 @@ def healthcheck(token):
     if not token:
         return 401, {"status": "failed", "info": "Token is required"}
 
-    response = requests.get(healthcheck_url, headers=headers)
+    response = requests.get(healthcheck_url, headers=headers, verify=False)
     
     if response.status_code == 200:
         return response.status_code, response.json()
@@ -54,7 +59,7 @@ def resetstations(token):
         return 400, {"status": "failed", "info": "Token is required"}
 
     headers = {"X-OBSERVATORY-AUTH": token}
-    response = requests.post(resetstations_url, headers=headers)
+    response = requests.post(resetstations_url, headers=headers, verify=False)
     
     if response.status_code == 200:
         return response.status_code, response.json()
@@ -71,7 +76,7 @@ def resetpasses(token):
         return 400, {"status": "failed", "info": "Token is required"}
 
     headers = {"X-OBSERVATORY-AUTH": token}
-    response = requests.post(resetpasses_url, headers=headers)
+    response = requests.post(resetpasses_url, headers=headers, verify=False)
     
     if response.status_code == 200:
         return response.status_code, response.json()
@@ -86,7 +91,7 @@ def addpasses(token, file_path):
     headers = {"X-OBSERVATORY-AUTH": token}
     files = {'file': open(file_path, 'rb')}
     
-    response = requests.post(addpasses_url, headers=headers, files=files)
+    response = requests.post(addpasses_url, headers=headers, files=files, verify=False)
     
     # Check if the response is in JSON format and not empty
     if response.status_code == 200 and response.headers.get('Content-Type', '').startswith('application/json'):
@@ -223,9 +228,9 @@ def test_logout(tokens):
 
 if __name__ == "__main__":
     tokens = test_login()
-    #test_healthcheck(tokens)
-    #test_resetstations(tokens)
-    #test_resetpasses(tokens)
+    test_healthcheck(tokens)
+    test_resetstations(tokens)
+    test_resetpasses(tokens)
     #test_addpasses(tokens)
-    test_toll_station_passes(tokens)
+    #test_toll_station_passes(tokens)
     test_logout(tokens)
