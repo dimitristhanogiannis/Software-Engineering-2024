@@ -1,5 +1,3 @@
-#Εδω θα ορίζουμε όλα τα endpoints
-
 from flask import jsonify, request, Response
 from flask_restful import Resource, reqparse
 from app import api

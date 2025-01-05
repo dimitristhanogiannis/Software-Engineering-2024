@@ -1,4 +1,3 @@
-#Εδω θα υλοποιήσουμε όλες τις συναρτήσεις που χρειάζονται τα endpoints για να λειτουργήσουν
 from flask import jsonify, request
 from app import db
 from app.models import User, Toll, Tag, Pass, Admin, TollBelongsToOperator, Operator, OperatorDelinquency
@@ -207,7 +206,7 @@ def healthcheck_service():
         # If everything is successful, return status OK along with dbconnection and counts
         return {
             "status": "OK",
-            "dbconnection": "avnadmin:AVNS_OJ4RJ24YF3BvqX6-ZxR@mysql-22581c37-softeng2426.g.aivencloud.com:11653",
+            "dbconnection": "avnadmin:@mysql-22581c37-softeng2426.g.aivencloud.com:11653",
             "n_stations": n_stations,
             "n_tags": n_tags,
             "n_passes": n_passes
@@ -217,14 +216,14 @@ def healthcheck_service():
         # In case of a database error, return failed status and dbconnection, with error message
         return {
             "status": "failed",
-            "dbconnection": "avnadmin:AVNS_OJ4RJ24YF3BvqX6-ZxR@mysql-22581c37-softeng2426.g.aivencloud.com:11653",
+            "dbconnection": "avnadmin:@mysql-22581c37-softeng2426.g.aivencloud.com:11653",
             "error": f"Database error: {str(e)}"
         }
     except Exception as e:
         # In case of an unexpected error, return failed status and dbconnection, with error message
         return {
             "status": "failed",
-            "dbconnection": "avnadmin:AVNS_OJ4RJ24YF3BvqX6-ZxR@mysql-22581c37-softeng2426.g.aivencloud.com:11653",
+            "dbconnection": "avnadmin:@mysql-22581c37-softeng2426.g.aivencloud.com:11653",
             "error": f"Unexpected error: {str(e)}"
         }
 
@@ -363,196 +362,54 @@ def reset_passes(session=None):
 
 def add_passes(file):
     """
-    Adds pass data from a CSV file, strictly validating the exact required format.
-    
-    Required Format:
-    - Header: timestamp,tollID,tagRef,tagHomeID,charge
-    - Timestamp: YYYY-MM-DD HH:mm
-    - TollID: 2-6 chars (letters + numbers)
-    - TagRef: 8-10 chars (letters + numbers)
-    - TagHomeID: 2-3 chars (letters)
-    - Charge: Positive decimal number
-    
+    Adds pass data from a CSV file, updating the database with tags and passes.
     Args:
         file (FileStorage): The uploaded CSV file.
-        
     Returns:
-        dict: Status object indicating success or failure.
+        dict: A status object indicating success or failure.
     """
     try:
-        # Validate file type
-        if not file.filename.lower().endswith('.csv'):
-            return {
-                "status": "failed",
-                "info": "Invalid file type. Please upload a CSV file.",
-                "code": 400
-            }
+        csv_data = csv.reader(file.stream.read().decode("utf-8").splitlines())
+        next(csv_data)  # Skip the header row
 
-        # Read and decode the CSV data
-        try:
-            file_content = file.stream.read().decode("utf-8")
-        except UnicodeDecodeError:
-            return {
-                "status": "failed",
-                "info": "Invalid file encoding. Please provide a UTF-8 encoded CSV file.",
-                "code": 400
-            }
+        # === First Pass: Create Tags ===
+        for row in csv_data:
+            tag_ref = row[2]
+            tag_operator_id = row[3]
 
-        # Split lines and validate
-        lines = file_content.splitlines()
-        if not lines:
-            return {
-                "status": "failed",
-                "info": "Empty file provided.",
-                "code": 400
-            }
+            # Insert tag if it doesn't exist
+            existing_tag = Tag.query.filter_by(tag_ref=tag_ref, tag_operator_id=tag_operator_id).first()
+            if not existing_tag:
+                tag = Tag(tag_ref=tag_ref, balance=0.00, tag_operator_id=tag_operator_id)
+                db.session.add(tag)
 
-        # Validate header
-        expected_header = ["timestamp", "tollID", "tagRef", "tagHomeID", "charge"]
-        header = [h.strip() for h in lines[0].split(',')]
-        
-        if header != expected_header:
-            return {
-                "status": "failed",
-                "info": f"Invalid header format. Expected: {','.join(expected_header)}",
-                "code": 400
-            }
+        # Commit tags before inserting passes
+        db.session.commit()
 
-        # Parse and validate each row
-        data_rows = [line.split(',') for line in lines[1:]]
-        
-        # Validate number of columns in each row
-        if any(len(row) != 5 for row in data_rows):
-            return {
-                "status": "failed",
-                "info": "Invalid number of columns in data rows. Expected 5 columns.",
-                "code": 400
-            }
-
-        # Compile regex patterns
-        timestamp_pattern = re.compile(r'^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$')
-        toll_id_pattern = re.compile(r'^[A-Z]{2,3}\d{2,3}$')
-        tag_ref_pattern = re.compile(r'^[A-Z]{2,3}[A-Z0-9]{6,7}$')
-        tag_home_pattern = re.compile(r'^[A-Z]{2,3}$')
-        charge_pattern = re.compile(r'^\d+(\.\d{1,2})?$')
-
-        for row_num, row in enumerate(data_rows, 2):  # Start from 2 to account for header
-            timestamp, toll_id, tag_ref, tag_home_id, charge = [r.strip() for r in row]
-
-            # Validate timestamp format
-            if not timestamp_pattern.match(timestamp):
-                return {
-                    "status": "failed",
-                    "info": f"Invalid timestamp format in row {row_num}. Expected: YYYY-MM-DD HH:mm",
-                    "code": 400
-                }
-            try:
-                datetime.strptime(timestamp, '%Y-%m-%d %H:%M')
-            except ValueError:
-                return {
-                    "status": "failed",
-                    "info": f"Invalid timestamp value in row {row_num}",
-                    "code": 400
-                }
-
-            # Validate tollID format
-            if not toll_id_pattern.match(toll_id):
-                return {
-                    "status": "failed",
-                    "info": f"Invalid tollID format in row {row_num}. Expected: 2-3 letters followed by 2-3 digits",
-                    "code": 400
-                }
-
-            # Validate tagRef format
-            if not tag_ref_pattern.match(tag_ref):
-                return {
-                    "status": "failed",
-                    "info": f"Invalid tagRef format in row {row_num}. Expected: 2-3 letters followed by 6-7 alphanumeric characters",
-                    "code": 400
-                }
-
-            # Validate tagHomeID format
-            if not tag_home_pattern.match(tag_home_id):
-                return {
-                    "status": "failed",
-                    "info": f"Invalid tagHomeID format in row {row_num}. Expected: 2-3 letters",
-                    "code": 400
-                }
-
-            # Validate charge format and value
-            if not charge_pattern.match(charge):
-                return {
-                    "status": "failed",
-                    "info": f"Invalid charge format in row {row_num}. Expected: positive number with up to 2 decimal places",
-                    "code": 400
-                }
-            
-            charge_value = float(charge)
-            if charge_value <= 0:
-                return {
-                    "status": "failed",
-                    "info": f"Invalid charge value in row {row_num}. Must be greater than 0",
-                    "code": 400
-                }
-
-        # If validation passes, process the data
-        # Reset file pointer for data processing
+        # Reset file stream and re-read data
         file.stream.seek(0)
-        csv_data = csv.DictReader(file.stream.read().decode("utf-8").splitlines())
+        csv_data = csv.reader(file.stream.read().decode("utf-8").splitlines())
+        next(csv_data)  # Skip the header row again
 
-        try:
-            # First Pass: Create Tags
-            tags_to_add = []
-            for row in csv_data:
-                tag_ref = row['tagRef']
-                tag_operator_id = row['tagHomeID']
+        # === Second Pass: Insert Passes ===
+        for row in csv_data:
+            pass_entry = Pass(
+                timestmp=row[0],
+                toll_id=row[1],
+                tag_ref=row[2],
+                tag_operator_id=row[3],
+                charge=row[4],
+            )
+            db.session.add(pass_entry)
 
-                existing_tag = Tag.query.filter_by(tag_ref=tag_ref, tag_operator_id=tag_operator_id).first()
-                if not existing_tag:
-                    tag = Tag(tag_ref=tag_ref, balance=0.00, tag_operator_id=tag_operator_id)
-                    tags_to_add.append(tag)
-            
-            # Bulk insert tags
-            if tags_to_add:
-                db.session.bulk_save_objects(tags_to_add)
-                db.session.flush()
-
-            # Reset file pointer and re-read data
-            file.stream.seek(0)
-            csv_data = csv.DictReader(file.stream.read().decode("utf-8").splitlines())
-
-            # Second Pass: Insert Passes
-            passes_to_add = []
-            for row in csv_data:
-                pass_entry = Pass(
-                    timestmp=row['timestamp'],
-                    toll_id=row['tollID'],
-                    tag_ref=row['tagRef'],
-                    tag_operator_id=row['tagHomeID'],
-                    charge=row['charge']
-                )
-                passes_to_add.append(pass_entry)
-            
-            # Bulk insert passes
-            if passes_to_add:
-                db.session.bulk_save_objects(passes_to_add)
-
-            return {"status": "OK", "info": "Pass data imported successfully!", "code": 200}
-
-        except pymysql.err.DataError as e:
-            db.session.rollback()
-            return {
-                "status": "failed",
-                "info": "Invalid data format: Data too long or invalid format for database columns.",
-                "code": 400
-            }
-
+        return {"status": "OK", "info": "Pass data imported successfully!"}
     except sqlalchemy.exc.SQLAlchemyError as e:
         db.session.rollback()
-        return {"status": "failed", "info": f"Database error: {str(e)}", "code": 500}
+        return {"status": "failed", "info": f"Database error: {str(e)}"}
     except Exception as e:
         db.session.rollback()
-        return {"status": "failed", "info": f"Unexpected error: {str(e)}", "code": 500}
+        return {"status": "failed", "info": f"Unexpected error: {str(e)}"}
+
 
 def toll_station_passes(toll_station_id, date_from, date_to, user_id=None, is_admin=False):
     """
