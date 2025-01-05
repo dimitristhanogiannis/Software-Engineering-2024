@@ -4,9 +4,6 @@ import csv
 import urllib3
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-import urllib3
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
-
 BASE_URL = "https://localhost:9115/api"
 
 required_headers = [
@@ -20,7 +17,6 @@ def login(username, password):
         login_url,
         data={"username": username, "password": password},
         headers={"Content-Type": "application/x-www-form-urlencoded"},
-        verify=False,
         verify=False
     )
     if response.status_code == 200:
@@ -32,7 +28,6 @@ def logout(token):
     response = requests.post(
         logout_url,
         headers={"X-OBSERVATORY-AUTH": token},
-        verify=False,
         verify=False
     )
     return response.status_code
@@ -44,7 +39,7 @@ def healthcheck(token):
     if not token:
         return 401, {"status": "failed", "info": "Token is required"}
 
-    response = requests.get(healthcheck_url, headers=headers, verify=False, verify=False)
+    response = requests.get(healthcheck_url, headers=headers, verify=False)
     if response.status_code == 200:
         return response.status_code, response.json()
     elif response.status_code == 401:
@@ -58,7 +53,7 @@ def resetstations(token):
         return 400, {"status": "failed", "info": "Token is required"}
     
     headers = {"X-OBSERVATORY-AUTH": token}
-    response = requests.post(resetstations_url, headers=headers, verify=False, verify=False)
+    response = requests.post(resetstations_url, headers=headers, verify=False)
     if response.status_code == 200:
         return response.status_code, response.json()
     elif response.status_code == 401:
@@ -72,7 +67,7 @@ def resetpasses(token):
         return 400, {"status": "failed", "info": "Token is required"}
     
     headers = {"X-OBSERVATORY-AUTH": token}
-    response = requests.post(resetpasses_url, headers=headers, verify=False, verify=False)
+    response = requests.post(resetpasses_url, headers=headers, verify=False)
     if response.status_code == 200:
         return response.status_code, response.json()
     elif response.status_code == 401:
@@ -85,7 +80,7 @@ def addpasses(token, file_path):
     headers = {"X-OBSERVATORY-AUTH": token}
     files = {'file': open(file_path, 'rb')}
     
-    response = requests.post(addpasses_url, headers=headers, files=files, verify=False, verify=False)
+    response = requests.post(addpasses_url, headers=headers, files=files, verify=False)
     
     # Check if we got the specific database error about data being too long
     if response.status_code == 200 and "Data too long for column 'tag_operator_id'" in response.text:
@@ -454,12 +449,12 @@ def test_charges_by(tokens):
 
 if __name__ == "__main__":
     tokens = test_login()
-    #test_healthcheck(tokens)
-    #test_resetstations(tokens)
-    #test_resetpasses(tokens)
-    #test_addpasses(tokens)
-    #test_toll_station_passes(tokens)
-    #test_pass_analysis(tokens)
-    #test_passes_cost(tokens)
-    #test_charges_by(tokens)
+    test_healthcheck(tokens)
+    test_resetstations(tokens)
+    test_resetpasses(tokens)
+    test_addpasses(tokens)
+    test_toll_station_passes(tokens)
+    test_pass_analysis(tokens)
+    test_passes_cost(tokens)
+    test_charges_by(tokens)
     test_logout(tokens)
