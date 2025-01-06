@@ -279,6 +279,7 @@ class AddPasses(Resource):
 
             # Process the file
             result = add_passes(file)
+            
             db.session.commit()
 
             # Return the response in the selected format
