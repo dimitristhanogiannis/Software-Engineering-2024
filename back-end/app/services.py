@@ -11,6 +11,10 @@ from sqlalchemy import and_, or_, func
 from sqlalchemy import text
 import pymysql
 import re
+from sqlalchemy.dialects.postgresql import insert
+from collections import defaultdict
+from typing import BinaryIO, Dict, List, Any
+from io import TextIOWrapper
 
 
 
@@ -260,50 +264,42 @@ def reset_stations():
             if missing_headers:
                 raise KeyError(f"Missing headers: {', '.join(missing_headers)}")
 
-            # Parse the data into a list
-            toll_data = [dict((k.strip(), v.strip()) for k, v in row.items()) for row in csv_data]
+            # Parse and validate all data at once
+            toll_data = [{
+                'toll_operator_id': row["OpID"].strip(),
+                'operator_name': row["Operator"].strip(),
+                'toll_id': row["TollID"].strip(),
+                'toll_name': row["Name"].strip(),
+                'PM': row["PM"].strip(),
+                'locality': row["Locality"].strip(),
+                'road': row["Road"].strip(),
+                'lat': float(row["Lat"].strip()),
+                'longitude': float(row["Long"].strip()),
+                'toll_email': row["Email"].strip(),
+                'Price1': float(row["Price1"].strip()),
+                'Price2': float(row["Price2"].strip()),
+                'Price3': float(row["Price3"].strip()),
+                'Price4': float(row["Price4"].strip()),
+            } for row in csv_data]
 
         # Clear the Toll table
         db.session.query(Toll).delete()
 
-        # Insert data using INSERT IGNORE for duplicate entries
-        for row in toll_data:
-            try:
-                # Prepare the SQL statement with INSERT IGNORE
-                sql = text("""
-                    INSERT IGNORE INTO toll (
-                        toll_operator_id, operator_name, toll_id, toll_name, PM, locality, road, lat, longitude, toll_email,
-                        Price1, Price2, Price3, Price4
-                    ) VALUES (
-                        :toll_operator_id, :operator_name, :toll_id, :toll_name, :PM, :locality, :road, :lat, :longitude, :toll_email,
-                        :Price1, :Price2, :Price3, :Price4
-                    )
-                """)
-
-                # Execute the query with the values
-                db.session.execute(sql, {
-                    'toll_operator_id': row["OpID"],
-                    'operator_name': row["Operator"],
-                    'toll_id': row["TollID"],
-                    'toll_name': row["Name"],
-                    'PM': row["PM"],
-                    'locality': row["Locality"],
-                    'road': row["Road"],
-                    'lat': float(row["Lat"]),
-                    'longitude': float(row["Long"]),
-                    'toll_email': row["Email"],
-                    'Price1': float(row["Price1"]),
-                    'Price2': float(row["Price2"]),
-                    'Price3': float(row["Price3"]),
-                    'Price4': float(row["Price4"]),
-                })
-            except Exception as e:
-                # Log any other errors encountered
-                db.session.rollback()
-                print(f"Error inserting toll station: {e}")
-
-        # Commit the transaction if successful
+        # Bulk insert using INSERT IGNORE
+        insert_stmt = text("""
+            INSERT IGNORE INTO toll (
+                toll_operator_id, operator_name, toll_id, toll_name, PM, locality, road, 
+                lat, longitude, toll_email, Price1, Price2, Price3, Price4
+            ) VALUES (
+                :toll_operator_id, :operator_name, :toll_id, :toll_name, :PM, :locality, :road,
+                :lat, :longitude, :toll_email, :Price1, :Price2, :Price3, :Price4
+            )
+        """)
+        
+        # Execute bulk insert
+        db.session.execute(insert_stmt, toll_data)
         db.session.commit()
+        
         return {"status": "OK"}
 
     except FileNotFoundError:
@@ -360,49 +356,67 @@ def reset_passes(session=None):
         return {"status": "failed", "info": f"Unexpected error: {str(e)}"}
     
 
-def add_passes(file):
+
+
+def add_passes(file: BinaryIO) -> Dict[str, str]:
     """
-    Adds pass data from a CSV file, updating the database with tags and passes.
+    Efficiently adds pass data from a CSV file, updating the database with tags and passes.
+    Uses bulk operations and minimizes database roundtrips.
+    
     Args:
-        file (FileStorage): The uploaded CSV file.
+        file (BinaryIO): The uploaded CSV file object
     Returns:
-        dict: A status object indicating success or failure.
+        dict: A status object indicating success or failure
     """
     try:
-        csv_data = csv.reader(file.stream.read().decode("utf-8").splitlines())
-        next(csv_data)  # Skip the header row
+        # Convert binary stream to text stream for CSV reader
+        text_file = TextIOWrapper(file, encoding='utf-8')
+        csv_data = list(csv.reader(text_file))
+        headers = csv_data[0]
+        rows = csv_data[1:]
 
-        # === First Pass: Create Tags ===
-        for row in csv_data:
-            tag_ref = row[2]
-            tag_operator_id = row[3]
+        # Collect unique tags
+        unique_tags = {(row[2], row[3]) for row in rows}
+        
+        # Fetch existing tags in bulk
+        existing_tags = {
+            (tag.tag_ref, tag.tag_operator_id)
+            for tag in Tag.query.filter(
+                Tag.tag_ref.in_([ref for ref, _ in unique_tags]),
+                Tag.tag_operator_id.in_([op_id for _, op_id in unique_tags])
+            ).all()
+        }
 
-            # Insert tag if it doesn't exist
-            existing_tag = Tag.query.filter_by(tag_ref=tag_ref, tag_operator_id=tag_operator_id).first()
-            if not existing_tag:
-                tag = Tag(tag_ref=tag_ref, balance=0.00, tag_operator_id=tag_operator_id)
-                db.session.add(tag)
+        # Prepare new tags for bulk insert
+        new_tags = [
+            {"tag_ref": ref, "tag_operator_id": op_id, "balance": 0.00}
+            for ref, op_id in unique_tags
+            if (ref, op_id) not in existing_tags
+        ]
 
-        # Commit tags before inserting passes
+        # Bulk insert new tags if any exist
+        if new_tags:
+            db.session.execute(insert(Tag), new_tags)
+
+        # Prepare passes for bulk insert
+        passes = [
+            {
+                "timestmp": row[0],
+                "toll_id": row[1],
+                "tag_ref": row[2],
+                "tag_operator_id": row[3],
+                "charge": row[4]
+            }
+            for row in rows
+        ]
+
+        # Bulk insert passes
+        if passes:
+            db.session.execute(insert(Pass), passes)
+
         db.session.commit()
+        return {"status": "OK", "info": f"Successfully imported {len(passes)} passes and {len(new_tags)} new tags"}
 
-        # Reset file stream and re-read data
-        file.stream.seek(0)
-        csv_data = csv.reader(file.stream.read().decode("utf-8").splitlines())
-        next(csv_data)  # Skip the header row again
-
-        # === Second Pass: Insert Passes ===
-        for row in csv_data:
-            pass_entry = Pass(
-                timestmp=row[0],
-                toll_id=row[1],
-                tag_ref=row[2],
-                tag_operator_id=row[3],
-                charge=row[4],
-            )
-            db.session.add(pass_entry)
-
-        return {"status": "OK", "info": "Pass data imported successfully!"}
     except sqlalchemy.exc.SQLAlchemyError as e:
         db.session.rollback()
         return {"status": "failed", "info": f"Database error: {str(e)}"}

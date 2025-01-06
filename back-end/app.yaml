@@ -8,6 +8,7 @@ automatic_scaling:
   min_instances: 1
   max_instances: 10
   target_throughput_utilization: 0.6
+  
 
 env_variables:
   FLASK_APP: "run.py"
