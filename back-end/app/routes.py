@@ -276,10 +276,11 @@ class AddPasses(Resource):
             )
             args = parser.parse_args()
             file = args["file"]
+            if not file:
+                return return_in_format({"status": "failed", "info": "No file uploaded"}, 400, "add_passes_response")
 
-            # Process the file
+            # Process the file if it is present
             result = add_passes(file)
-            
             db.session.commit()
 
             # Return the response in the selected format
@@ -291,6 +292,7 @@ class AddPasses(Resource):
 
         finally:
             db.session.close()
+
 
 # Διαχείριση διελεύσεων για συγκεκριμένο σταθμό
 class TollStationPasses(Resource):
