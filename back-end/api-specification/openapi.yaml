@@ -1,0 +1,521 @@
+openapi: 3.0.0
+info:
+  title: Toll Management API
+  version: 1.0.0
+  description: API for managing toll stations, passes, and operator transactions
+
+servers:
+  - url: https://localhost:9115/api
+    description: Development server
+  - url: https://softeng24-26-446700.ue.r.appspot.com/api
+    description: Production server
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: apiKey
+      name: X-OBSERVATORY-AUTH
+      in: header
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+        status:
+          type: string
+        info:
+          type: string
+
+    LoginRequest:
+      type: object
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+
+    PassesResponse:
+      type: object
+      properties:
+        tollStationID:
+          type: string
+        requestTimestamp:
+          type: string
+          format: date-time
+        periodFrom:
+          type: string
+          format: date
+        periodTo:
+          type: string
+          format: date
+        passList:
+          type: array
+          items:
+            type: object
+            properties:
+              passIndex:
+                type: integer
+              passID:
+                type: string
+              timestamp:
+                type: string
+                format: date-time
+              vehicleID:
+                type: string
+              tagProvider:
+                type: string
+              passType:
+                type: string
+              passCharge:
+                type: number
+
+paths:
+  /login:
+    post:
+      summary: User login
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Successful login
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /logout:
+    post:
+      summary: User logout
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Successfully logged out
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /admin/healthcheck:
+    get:
+      summary: Check system health
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: System health status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  dbconnection:
+                    type: string
+
+  /admin/resetstations:
+    post:
+      summary: Reset all toll stations
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Stations reset successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+
+  /admin/resetpasses:
+    post:
+      summary: Reset all passes
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Passes reset successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+
+  /admin/addpasses:
+    post:
+      summary: Add new passes from CSV file
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Passes added successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+
+  /tollStationPasses/{tollStationID}/{date_from}/{date_to}:
+    get:
+      summary: Get passes for a specific toll station
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: tollStationID
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: date_from
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: date_to
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: format
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [json, csv]
+      responses:
+        '200':
+          description: List of passes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PassesResponse'
+            text/csv:
+              schema:
+                type: string
+
+  /passAnalysis/{stationOpID}/{tagOpID}/{date_from}/{date_to}:
+    get:
+      summary: Analyze passes between operators
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: stationOpID
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: tagOpID
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: date_from
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: date_to
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: format
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [json, csv]
+      responses:
+        '200':
+          description: Pass analysis results
+          content:
+            application/json:
+              schema:
+                type: object
+            text/csv:
+              schema:
+                type: string
+
+  /passesCost/{tollOpID}/{tagOpID}/{date_from}/{date_to}:
+    get:
+      summary: Get cost of passes between operators
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: tollOpID
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: tagOpID
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: date_from
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: date_to
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: format
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [json, csv]
+      responses:
+        '200':
+          description: Passes cost information
+          content:
+            application/json:
+              schema:
+                type: object
+            text/csv:
+              schema:
+                type: string
+
+  /chargesBy/{tollOpID}/{date_from}/{date_to}:
+    get:
+      summary: Get charges by operator
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: tollOpID
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: date_from
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: date_to
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: format
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [json, csv]
+      responses:
+        '200':
+          description: Charges information
+          content:
+            application/json:
+              schema:
+                type: object
+            text/csv:
+              schema:
+                type: string
+
+  /owedBy/{tagOpID}/{date_from}/{date_to}:
+    get:
+      summary: Get amounts owed by tag operator
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: tagOpID
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: date_from
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: date_to
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: format
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [json, csv]
+      responses:
+        '200':
+          description: Amounts owed information
+          content:
+            application/json:
+              schema:
+                type: object
+            text/csv:
+              schema:
+                type: string
+
+  /settleDebts/{TagOpID}/{tollOpID}/{date_from}/{date_to}:
+    post:
+      summary: Settle debts between operators
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: TagOpID
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: tollOpID
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: date_from
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: date_to
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: format
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [json, csv]
+      responses:
+        '200':
+          description: Debts settled successfully
+          content:
+            application/json:
+              schema:
+                type: object
+            text/csv:
+              schema:
+                type: string
+        '204':
+          description: No content to settle
+
+  /operatorPassSummary/{OpID}/{date_from}/{date_to}:
+    get:
+      summary: Get operator pass summary
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: OpID
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: date_from
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: date_to
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: format
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [json, csv]
+      responses:
+        '200':
+          description: Operator pass summary
+          content:
+            application/json:
+              schema:
+                type: object
+            text/csv:
+              schema:
+                type: string
+
+  /operatorID/{username}:
+    get:
+      summary: Get operator ID by username
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: format
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [json, csv]
+      responses:
+        '200':
+          description: Operator ID information
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  OpID:
+                    type: string
+            text/csv:
+              schema:
+                type: string
