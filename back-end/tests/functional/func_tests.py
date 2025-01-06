@@ -4,7 +4,8 @@ import csv
 import urllib3
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-BASE_URL = "https://localhost:9115/api"
+#BASE_URL = "https://localhost:9115/api"    #local test
+BASE_URL = "https://softeng24-26-446700.ue.r.appspot.com/api"  #server test
 
 required_headers = [
     "OpID", "Operator", "TollID", "Name", "PM", "Locality", "Road",
