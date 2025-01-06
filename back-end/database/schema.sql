@@ -49,6 +49,8 @@ CREATE TABLE soft_eng_tolls.`toll` (
   PRIMARY KEY (toll_id),
   CONSTRAINT toll_name_uniq UNIQUE (toll_name)
 );
+CREATE INDEX idx_toll_toll_operator_id ON `toll` (toll_operator_id);
+
 
 -- Tag Table
 CREATE TABLE soft_eng_tolls.`tag` (
@@ -57,6 +59,7 @@ CREATE TABLE soft_eng_tolls.`tag` (
   tag_operator_id VARCHAR(4) NULL,
   PRIMARY KEY (tag_ref)
 );
+CREATE INDEX idx_tag_tag_operator_id ON `tag` (tag_operator_id);
 
 -- Pass Table
 CREATE TABLE soft_eng_tolls.`pass` (
@@ -71,6 +74,11 @@ CREATE TABLE soft_eng_tolls.`pass` (
     FOREIGN KEY (toll_id) REFERENCES toll (toll_id) ON DELETE CASCADE
 );
 
+CREATE INDEX idx_pass_timestmp ON `pass` (timestmp);
+CREATE INDEX idx_pass_toll_id ON `pass` (toll_id);
+CREATE INDEX idx_pass_tag_ref ON `pass` (tag_ref);
+CREATE INDEX idx_pass_tag_operator_id ON `pass` (tag_operator_id);
+
 -- Operator Delinquency Table
 CREATE TABLE soft_eng_tolls.`operator_delinquency` (
   debtor_id VARCHAR(4),
@@ -79,6 +87,10 @@ CREATE TABLE soft_eng_tolls.`operator_delinquency` (
   day TIMESTAMP(6),
   PRIMARY KEY (debtor_id, creditor_id, day)
 );
+CREATE INDEX idx_operator_delinquency_day ON `operator_delinquency` (day);
+CREATE INDEX idx_operator_delinquency_debtor_id ON `operator_delinquency` (debtor_id);
+CREATE INDEX idx_operator_delinquency_creditor_id ON `operator_delinquency` (creditor_id);
+
 
 -- Tag-Operator Relationship
 CREATE TABLE soft_eng_tolls.`tag_has_operator` (
