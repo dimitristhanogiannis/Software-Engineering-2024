@@ -258,88 +258,44 @@ class ResetPasses(Resource):
 class AddPasses(Resource):
     def post(self):
         try:
-            # Authentication check
+            # Authenticate and check admin
             auth_response = authenticate()
             if isinstance(auth_response, tuple):
                 return return_in_format({"status": "failed", "info": "Authentication failed"}, 401, "add_passes_response")
-            
+
             user_id = auth_response.get("user_id")
             user = User.query.get(user_id)
             if not user or not user.admin:
                 return return_in_format({"status": "failed", "info": "Unauthorized access"}, 401, "add_passes_response")
 
-            # File handling
+            # Parse the incoming CSV file
             parser = reqparse.RequestParser()
-            parser.add_argument("file", type=FileStorage, location="files", required=True)
+            parser.add_argument(
+                "file",
+                type=FileStorage,
+                location="files",
+                required=True,
+                help="CSV file containing pass data is required.",
+            )
             args = parser.parse_args()
             file = args["file"]
-
             if not file:
                 return return_in_format({"status": "failed", "info": "No file uploaded"}, 400, "add_passes_response")
 
-            # Create a temporary file to handle the upload
-            with tempfile.NamedTemporaryFile(mode='w+', encoding='utf-8', newline='') as temp_file:
-                file_content = file.stream.read().decode('utf-8')
-                temp_file.write(file_content)
-                temp_file.seek(0)
-                
-                result = add_passes(temp_file)
-                
-                if result["status"] == "OK":
-                    db.session.commit()
-                    return return_in_format(result, 200, "add_passes_response")
-                else:
-                    db.session.rollback()
-                    return return_in_format(result, 500, "add_passes_response")
+            # Process the file if it is present
+            result = add_passes(file)
+            db.session.commit()
+
+            # Return the response in the selected format
+            return return_in_format(result, 200, "add_passes_response")
 
         except Exception as e:
             db.session.rollback()
             return return_in_format({"status": "failed", "info": f"Unexpected error: {str(e)}"}, 500, "add_passes_response")
+
         finally:
             db.session.close()
 
-def add_passes(file):
-    try:
-        csv_data = list(csv.reader(file))
-        headers = csv_data[0]
-        rows = csv_data[1:]
-
-        unique_tags = {(row[2], row[3]) for row in rows}
-        
-        existing_tags = {
-            (tag.tag_ref, tag.tag_operator_id)
-            for tag in Tag.query.filter(
-                Tag.tag_ref.in_([ref for ref, _ in unique_tags]),
-                Tag.tag_operator_id.in_([op_id for _, op_id in unique_tags])
-            ).all()
-        }
-
-        new_tags = [
-            {"tag_ref": ref, "tag_operator_id": op_id, "balance": 0.00}
-            for ref, op_id in unique_tags if (ref, op_id) not in existing_tags
-        ]
-
-        if new_tags:
-            db.session.execute(insert(Tag), new_tags)
-
-        passes = [
-            {
-                "timestmp": row[0],
-                "toll_id": row[1],
-                "tag_ref": row[2],
-                "tag_operator_id": row[3],
-                "charge": row[4]
-            }
-            for row in rows
-        ]
-
-        if passes:
-            db.session.execute(insert(Pass), passes)
-
-        return {"status": "OK", "info": f"Successfully imported {len(passes)} passes and {len(new_tags)} new tags"}
-
-    except Exception as e:
-        return {"status": "failed", "info": f"Error processing file: {str(e)}"}
 
 
 # Διαχείριση διελεύσεων για συγκεκριμένο σταθμό
