@@ -4,9 +4,9 @@ import csv
 import urllib3
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-BASE_URL = "https://localhost:9115/api"    #local test
+#BASE_URL = "https://localhost:9115/api"    #local test
 #BASE_URL = "https://softeng24-26-446700.ue.r.appspot.com/api"  #google server test
-#BASE_URL = "https://13.60.248.135:9115/api" #aws server test
+BASE_URL = "https://13.60.248.135:9115/api" #aws server test
 
 
 required_headers = [
@@ -328,7 +328,7 @@ def test_addpasses(tokens):
     print("\nTesting Addpasses...")
     addpasses_tests = [
         {"username": tokens[0]["username"], "token": tokens[0]["token"], "file_path": "./passes-sample.csv", "expected_status": 200, "expected_body": {"status": "OK"}},
-        {"username": tokens[1]["username"], "token": tokens[1]["token"], "file_path": "./passes-sample.csv", "expected_status": 401, "expected_body": {"status": "failed", "info": "Unauthorized access"}},
+        {"username": tokens[1]["username"], "token": tokens[1]["token"], "file_path": "./passes-sample.csv","expected_status": 401, "expected_body": {"status": "failed", "info": "Unauthorized access"}},
         {"username": "invaliduser", "token": "invalidtoken123", "file_path": "./passes-sample.csv", "expected_status": 401, "expected_body": {"status": "failed", "info": "Unauthorized access"}},
         {"username": tokens[0]["username"], "token": tokens[0]["token"], "file_path": "./tollstations2024.csv", "expected_status": 400, "expected_body": {"status": "failed", "info": "Invalid CSV format"}},
         {"username": tokens[0]["username"], "token": tokens[0]["token"], "file_path": None, "expected_status": 400, "expected_body": {"status": "failed", "info": "File is required"}}
