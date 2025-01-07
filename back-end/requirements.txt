@@ -7,3 +7,4 @@ Flask-CORS
 pymysql
 gunicorn
 cryptography
+werkzeug
