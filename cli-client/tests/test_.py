@@ -160,7 +160,7 @@ def test_addpasses(runner):
     runner.invoke(cli, ['login', '--username', 'admin', '--passw', 'freepasses4all'])
 
     # Test addpasses command with a valid CSV file
-    result = runner.invoke(cli, ['addpasses', '--source', 'C:/Users/sotir/Desktop/github repos/softeng24-26/cli-client/passes-sample.csv'])
+    result = runner.invoke(cli, ['addpasses', '--source', 'passes-sample.csv'])
     runner.invoke(cli, ['logout'])
     # Check if the file upload was successful
     assert result.exit_code == 0
