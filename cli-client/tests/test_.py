@@ -53,7 +53,7 @@ def test_tollstationpasses_1(runner):
     runner.invoke(cli, ['login', '--username', 'admin', '--passw', 'freepasses4all'])
 
     # Test tollstationpasses command with valid parameters
-    result = runner.invoke(cli, ['tollstationpasses', '--station', 'NAO38', '--from_date', '20220101', '--to_date', '20220114', '--format', 'csv'])
+    result = runner.invoke(cli, ['tollstationpasses', '--station', 'NAO38', '--from', '20220101', '--to', '20220114', '--format', 'csv'])
     runner.invoke(cli, ['logout'])
 
     # Check if the command executed successfully
@@ -66,7 +66,7 @@ def test_chargesby_1(runner):
     """Test the chargesby command."""
     runner.invoke(cli, ['login', '--username', 'admin', '--passw', 'freepasses4all'])
 
-    result = runner.invoke(cli, ['chargesby', '--opid', 'NO', '--from_date', '20220101', '--to_date', '20220114', '--format', 'csv'])
+    result = runner.invoke(cli, ['chargesby', '--opid', 'NO', '--from', '20220101', '--to', '20220114', '--format', 'csv'])
     runner.invoke(cli, ['logout'])
 
     assert result.exit_code == 0
@@ -77,7 +77,7 @@ def test_passanalysis_1(runner):
     """Test the passanalysis command."""
     runner.invoke(cli, ['login', '--username', 'admin', '--passw', 'freepasses4all'])
 
-    result = runner.invoke(cli, ['passanalysis', '--stationop', 'NAO', '--tagop', 'NO', '--from_date', '20220101', '--to_date', '20220114', '--format', 'csv'])
+    result = runner.invoke(cli, ['passanalysis', '--stationop', 'NAO', '--tagop', 'NO', '--from', '20220101', '--to', '20220114', '--format', 'csv'])
     runner.invoke(cli, ['logout'])
 
     assert result.exit_code == 0
@@ -87,7 +87,7 @@ def test_passescost_1(runner):
     """Test the passescost command."""
     runner.invoke(cli, ['login', '--username', 'admin', '--passw', 'freepasses4all'])
 
-    result = runner.invoke(cli, ['passescost', '--stationop', 'NO', '--tagop', 'NAO', '--from_date', '20220101', '--to_date', '20220114', '--format', 'csv'])
+    result = runner.invoke(cli, ['passescost', '--stationop', 'NO', '--tagop', 'NAO', '--from', '20220101', '--to', '20220114', '--format', 'csv'])
     runner.invoke(cli, ['logout'])
 
     assert result.exit_code == 0
@@ -101,7 +101,7 @@ def test_tollstationpasses_2(runner):
     runner.invoke(cli, ['login', '--username', 'admin', '--passw', 'freepasses4all'])
 
     # Test tollstationpasses command with valid parameters
-    result = runner.invoke(cli, ['tollstationpasses', '--station', 'NAO38', '--from_date', '20220101', '--to_date', '20220114', '--format', 'json'])
+    result = runner.invoke(cli, ['tollstationpasses', '--station', 'NAO38', '--from', '20220101', '--to', '20220114', '--format', 'json'])
     runner.invoke(cli, ['logout'])
 
     # Check if the command executed successfully
@@ -114,7 +114,7 @@ def test_chargesby_2(runner):
     """Test the chargesby command."""
     runner.invoke(cli, ['login', '--username', 'admin', '--passw', 'freepasses4all'])
 
-    result = runner.invoke(cli, ['chargesby', '--opid', 'NO', '--from_date', '20220101', '--to_date', '20220114', '--format', 'json'])
+    result = runner.invoke(cli, ['chargesby', '--opid', 'NO', '--from', '20220101', '--to', '20220114', '--format', 'json'])
     runner.invoke(cli, ['logout'])
 
     assert result.exit_code == 0
@@ -125,7 +125,7 @@ def test_passanalysis_2(runner):
     """Test the passanalysis command."""
     runner.invoke(cli, ['login', '--username', 'admin', '--passw', 'freepasses4all'])
 
-    result = runner.invoke(cli, ['passanalysis', '--stationop', 'NAO', '--tagop', 'NO', '--from_date', '20220101', '--to_date', '20220114', '--format', 'json'])
+    result = runner.invoke(cli, ['passanalysis', '--stationop', 'NAO', '--tagop', 'NO', '--from', '20220101', '--to', '20220114', '--format', 'json'])
     runner.invoke(cli, ['logout'])
 
     assert result.exit_code == 0
@@ -136,7 +136,7 @@ def test_passescost_2(runner):
     """Test the passescost command."""
     runner.invoke(cli, ['login', '--username', 'admin', '--passw', 'freepasses4all'])
 
-    result = runner.invoke(cli, ['passescost', '--stationop', 'NO', '--tagop', 'NAO', '--from_date', '20220101', '--to_date', '20220114', '--format', 'json'])
+    result = runner.invoke(cli, ['passescost', '--stationop', 'NO', '--tagop', 'NAO', '--from', '20220101', '--to', '20220114', '--format', 'json'])
     runner.invoke(cli, ['logout'])
 
     assert result.exit_code == 0
@@ -160,7 +160,7 @@ def test_addpasses(runner):
     runner.invoke(cli, ['login', '--username', 'admin', '--passw', 'freepasses4all'])
 
     # Test addpasses command with a valid CSV file
-    result = runner.invoke(cli, ['addpasses', '--source', 'passes-sample.csv'])
+    result = runner.invoke(cli, ['admin', '--addpasses', '--source', 'passes-sample.csv'])
     runner.invoke(cli, ['logout'])
     # Check if the file upload was successful
     assert result.exit_code == 0
