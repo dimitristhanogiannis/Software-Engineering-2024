@@ -20,7 +20,7 @@ const AppBarComponent = ({ isLoggedIn, logout }) => {
 
 
       const response = await axios.post(
-        'https://softeng24-26-446700.ue.r.appspot.com/api/logout',
+        'https://softeng2426.hopto.org:9115/api/logout',
         {},
         {
           headers: {

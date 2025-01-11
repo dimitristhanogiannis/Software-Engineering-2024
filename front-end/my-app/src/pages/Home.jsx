@@ -27,7 +27,7 @@ const HomePage = ({ isLoggedIn, login }) => {
   const fetchOperatorByUsername = async (username) => {
     try {
       const token = sessionStorage.getItem('authToken');
-      const response = await axios.get(`https://softeng24-26-446700.ue.r.appspot.com/api/operatorID/${username}`, {
+      const response = await axios.get(`https://softeng2426.hopto.org:9115/api/operatorID/${username}`, {
         headers: {
           'X-OBSERVATORY-AUTH': token,
         },
@@ -54,7 +54,7 @@ const HomePage = ({ isLoggedIn, login }) => {
 
     try {
       const response = await axios.post(
-        'https://softeng24-26-446700.ue.r.appspot.com/api/login',
+        'https://softeng2426.hopto.org:9115/api/login',
         new URLSearchParams(loginData),
         {
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
