@@ -14,6 +14,8 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Icon } from 'leaflet';
+import BASE_URL from "../components/BaseUrl";
+
 
 // Icons for owned and external tolls
 const ownedTollIcon = new Icon({
@@ -72,7 +74,7 @@ const InteractiveMapPage = () => {
         throw new Error('No authentication token found. Please log in.');
       }
 
-      const apiUrl = `https://softeng2426.hopto.org:9115/api/operatorPassSummary/${operator}/${formattedDateFrom}/${formattedDateTo}`;
+      const apiUrl = `${BASE_URL}/operatorPassSummary/${operator}/${formattedDateFrom}/${formattedDateTo}`;
 
 
       const response = await axios.get(apiUrl, {

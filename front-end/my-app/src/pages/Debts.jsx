@@ -15,6 +15,8 @@ import {
   Paper,
 } from '@mui/material';
 import axios from 'axios';
+import BASE_URL from "../components/BaseUrl";
+
 
 const DebtsPage = () => {
   const [dateFrom, setDateFrom] = useState('');
@@ -52,7 +54,7 @@ const DebtsPage = () => {
         throw new Error('No authentication token found. Please log in.');
       }
 
-      const apiUrl = `https://softeng2426.hopto.org:9115/api/owedBy/${operator}/${formattedDateFrom}/${formattedDateTo}`;
+      const apiUrl = `${BASE_URL}/owedBy/${operator}/${formattedDateFrom}/${formattedDateTo}`;
 
       const response = await axios.get(apiUrl, {
         headers: {
@@ -101,7 +103,7 @@ const DebtsPage = () => {
         throw new Error('No authentication token found. Please log in.');
       }
 
-      const apiUrl = `https://softeng2426.hopto.org:9115/api/settleDebts/${operator}/${tollOperatorID}/${formattedDateFrom}/${formattedDateTo}`;
+      const apiUrl = `${BASE_URL}/settleDebts/${operator}/${tollOperatorID}/${formattedDateFrom}/${formattedDateTo}`;
 
       const response = await axios.post(apiUrl, {}, {
         headers: {

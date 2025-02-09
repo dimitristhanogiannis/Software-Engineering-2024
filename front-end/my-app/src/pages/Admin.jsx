@@ -13,6 +13,8 @@ import {
   Backdrop,
 } from '@mui/material';
 import axios from 'axios';
+import BASE_URL from "../components/BaseUrl";
+
 
 const Dashboard = () => {
   const [healthStatus, setHealthStatus] = useState('');
@@ -34,7 +36,7 @@ const Dashboard = () => {
       }
 
       // Make the API call with the stored token
-      const response = await axios.get('https://softeng2426.hopto.org:9115/api/admin/healthcheck', {
+      const response = await axios.get(`${BASE_URL}/admin/healthcheck`, {
         headers: {
           'X-OBSERVATORY-AUTH': token, // Use the dynamically retrieved token
         },
@@ -92,7 +94,7 @@ const Dashboard = () => {
 
       // Make the API call with the stored token
       const response = await axios.post(
-        'https://softeng2426.hopto.org:9115/api/admin/resetstations',
+        `${BASE_URL}/admin/resetstations`,
         {}, // Send an empty object as the POST body
         {
           headers: {
@@ -146,7 +148,7 @@ const Dashboard = () => {
 
       // Make the API call with the stored token
       const response = await axios.post(
-        'https://softeng2426.hopto.org:9115/api/admin/resetpasses',
+        `${BASE_URL}/admin/resetpasses`,
         {}, // Send an empty object as the POST body
         {
           headers: {
@@ -204,7 +206,7 @@ const Dashboard = () => {
       formData.append('file', passFile);
 
       const response = await axios.post(
-        'https://softeng2426.hopto.org:9115/api/admin/addpasses',
+        `${BASE_URL}/admin/addpasses`,
         formData,
         {
           headers: {

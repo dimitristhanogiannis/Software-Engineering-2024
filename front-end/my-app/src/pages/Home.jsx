@@ -15,6 +15,8 @@ import MapIcon from '@mui/icons-material/Map';
 import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import axios from 'axios';
+import BASE_URL from "../components/BaseUrl";
+
 
 const HomePage = ({ isLoggedIn, login }) => {
   const navigate = useNavigate();
@@ -27,7 +29,7 @@ const HomePage = ({ isLoggedIn, login }) => {
   const fetchOperatorByUsername = async (username) => {
     try {
       const token = sessionStorage.getItem('authToken');
-      const response = await axios.get(`https://softeng2426.hopto.org:9115/api/operatorID/${username}`, {
+      const response = await axios.get(`${BASE_URL}/operatorID/${username}`, {
         headers: {
           'X-OBSERVATORY-AUTH': token,
         },
@@ -53,8 +55,10 @@ const HomePage = ({ isLoggedIn, login }) => {
     };
 
     try {
+      console.log("BASE_URL:", BASE_URL);
+
       const response = await axios.post(
-        'https://softeng2426.hopto.org:9115/api/login',
+        `${BASE_URL}/login`,
         new URLSearchParams(loginData),
         {
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

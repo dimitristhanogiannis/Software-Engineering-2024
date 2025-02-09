@@ -4,6 +4,7 @@ import React from 'react';
 import { AppBar, Toolbar, Button, Box, ButtonGroup } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import BASE_URL from "./BaseUrl";
 
 const AppBarComponent = ({ isLoggedIn, logout }) => {
   const navigate = useNavigate();
@@ -20,7 +21,7 @@ const AppBarComponent = ({ isLoggedIn, logout }) => {
 
 
       const response = await axios.post(
-        'https://softeng2426.hopto.org:9115/api/logout',
+        `${BASE_URL}/logout`,
         {},
         {
           headers: {
@@ -45,7 +46,7 @@ const AppBarComponent = ({ isLoggedIn, logout }) => {
       }
       console.error(err);
     }
-    
+
   };
 
   const handleLoginRedirect = () => {
