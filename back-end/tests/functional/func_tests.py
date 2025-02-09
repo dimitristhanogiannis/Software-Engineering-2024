@@ -4,9 +4,9 @@ import csv
 import urllib3
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-#BASE_URL = "https://localhost:9115/api"    #local test
+BASE_URL = "https://localhost:9115/api"    #local test
 #BASE_URL = "https://softeng24-26-446700.ue.r.appspot.com/api"  #google server test
-BASE_URL = "https://13.60.248.135:9115/api" #aws server test
+#BASE_URL = "https://13.60.248.135:9115/api" #aws server test
 
 
 required_headers = [
