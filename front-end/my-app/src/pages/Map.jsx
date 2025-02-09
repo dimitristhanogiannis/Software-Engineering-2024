@@ -27,17 +27,20 @@ const externalTollIcon = new Icon({
 });
 
 const InteractiveMapPage = () => {
+  const isAdmin = sessionStorage.getItem('OpID') === 'admin'; // Check if the logged-in user is admin
+  const username=sessionStorage.getItem('username');
+
   const [filters, setFilters] = useState({
     fromDate: '',
     toDate: '',
-    operator: sessionStorage.getItem('OpID'),
+    operator: isAdmin ? '' : sessionStorage.getItem('OpID'),
   });
+
 
   const [stations, setStations] = useState([]);
   const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState(true); // Controls the accordion expansion state
-  const isAdmin = sessionStorage.getItem('OpID') === 'admin'; // Check if the logged-in user is admin
-  const username=sessionStorage.getItem('username');
+
 
   const handleApplyFilters = async () => {
     const { fromDate, toDate, operator } = filters;
@@ -69,7 +72,7 @@ const InteractiveMapPage = () => {
         throw new Error('No authentication token found. Please log in.');
       }
 
-      const apiUrl = `https://softeng24-26-446700.ue.r.appspot.com/api/operatorPassSummary/${operator}/${formattedDateFrom}/${formattedDateTo}`;
+      const apiUrl = `https://softeng2426.hopto.org:9115/api/operatorPassSummary/${operator}/${formattedDateFrom}/${formattedDateTo}`;
 
 
       const response = await axios.get(apiUrl, {
@@ -108,7 +111,7 @@ const InteractiveMapPage = () => {
             🚗: €${station.Price2.toFixed(2)}<br/>
             🚐: €${station.Price3.toFixed(2)}<br/>
             🚚: €${station.Price4.toFixed(2)}<br/>
-            Passes by ${username} tags: ${station.nPasses}<br/>
+            Passes by ${operator} tags: ${station.nPasses}<br/>
             Total Charges: €${station.totalPassCharge.toFixed(2)}<br/>
           `,
           icon: station.stationOperator === username ? ownedTollIcon : externalTollIcon,

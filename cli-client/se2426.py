@@ -9,7 +9,7 @@ from requests_toolbelt.multipart.encoder import MultipartEncoder
 import urllib3
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-
+#BASE_URL = "https://softeng2426.hopto.org:9115/api"
 BASE_URL = "https://localhost:9115/api"
 TOKEN_FILE = os.path.join(os.path.expanduser("~"), ".toll_cli_token")
 
@@ -56,15 +56,58 @@ def cli(ctx):
     if ctx.obj is None:
         ctx.obj = session
 
-@click.group()
+@click.group(invoke_without_command=True)
+@click.option("--addpasses", is_flag=True, help="Upload new passes from a CSV file.")
+@click.option("--source", type=click.Path(exists=True), help="Path to CSV file (required if using --addpasses).")
 @click.pass_context
-def admin(ctx):
+def admin(ctx, addpasses, source):
     """Admin commands."""
     if ctx.obj is None:
         ctx.obj = session  # Ensure session is available for commands under 'admin'
 
+    # Handle the --addpasses flag
+    if addpasses:
+        if not source:
+            click.echo("Error: --source must be specified when using --addpasses.")
+            ctx.exit(1)
+        # Call the addpasses logic
+        endpoint = "admin/addpasses"
+        try:
+            with open(source, "rb") as csv_file:
+                m = MultipartEncoder(
+                    fields={
+                        'file': ('passes-sample.csv', csv_file, 'text/csv')
+                    }
+                )
+                headers = {
+                    "X-OBSERVATORY-AUTH": ctx.obj.get_token(),
+                    "Content-Type": m.content_type  # Correct Content-Type for multipart form data
+                }
+                click.echo(f"Uploading file: {source}")
+                response = requests.post(f"{BASE_URL}/{endpoint}", headers=headers, data=m, verify=False)
+
+                if response.status_code == 200:
+                    click.echo("Passes uploaded successfully.")
+                else:
+                    click.echo(f"Upload failed: {response.status_code}, {response.text}")
+        except Exception as e:
+            click.echo(f"Error: {str(e)}")
+        ctx.exit(0)
+
+    # Show help if no command is provided
+    if ctx.invoked_subcommand is None:
+        click.echo(ctx.get_help())
+
+
+"""@click.group()
+@click.pass_context
+def admin(ctx):
+    
+    if ctx.obj is None:
+        ctx.obj = session  # Ensure session is available for commands under 'admin'
+"""
 def authenticated_request(endpoint, method="GET", data=None, files=None, ctx=None):
-    """Send an authenticated HTTP request."""
+    
     if ctx is None:
         click.echo("Error: Context not provided")
         return None
@@ -160,11 +203,10 @@ def healthcheck(ctx):
 
 """
 
-
 @click.command()
 @click.option("--station", required=True, help="Station ID")
-@click.option("--from_date", required=True, help="Start date (YYYYMMDD)")
-@click.option("--to_date", required=True, help="End date (YYYYMMDD)")
+@click.option("--from", "from_date", required=True, help="Start date (YYYYMMDD)")
+@click.option("--to", "to_date", required=True, help="End date (YYYYMMDD)")
 @click.option("--format", default="csv", type=click.Choice(["csv", "json"]), help="Output format")
 @click.pass_context
 def tollstationpasses(ctx, station, from_date, to_date, format):
@@ -183,8 +225,8 @@ def tollstationpasses(ctx, station, from_date, to_date, format):
 @click.command()
 @click.option("--stationop", required=True, help="Station operator ID")
 @click.option("--tagop", required=True, help="Tag operator ID")
-@click.option("--from_date", required=True, help="Start date (YYYYMMDD)")
-@click.option("--to_date", required=True, help="End date (YYYYMMDD)")
+@click.option("--from", "from_date", required=True, help="Start date (YYYYMMDD)")
+@click.option("--to", "to_date", required=True, help="End date (YYYYMMDD)")
 @click.option("--format", default="csv", type=click.Choice(["csv", "json"]), help="Output format")
 @click.pass_context
 def passanalysis(ctx, stationop, tagop, from_date, to_date, format):
@@ -203,8 +245,8 @@ def passanalysis(ctx, stationop, tagop, from_date, to_date, format):
 @click.command()
 @click.option("--stationop", required=True, help="Station operator ID")
 @click.option("--tagop", required=True, help="Tag operator ID")
-@click.option("--from_date", required=True, help="Start date (YYYYMMDD)")
-@click.option("--to_date", required=True, help="End date (YYYYMMDD)")
+@click.option("--from", "from_date", required=True, help="Start date (YYYYMMDD)")
+@click.option("--to", "to_date", required=True, help="End date (YYYYMMDD)")
 @click.option("--format", default="csv", type=click.Choice(["csv", "json"]), help="Output format")
 @click.pass_context
 def passescost(ctx, stationop, tagop, from_date, to_date, format):
@@ -222,8 +264,8 @@ def passescost(ctx, stationop, tagop, from_date, to_date, format):
 
 @click.command()
 @click.option("--opid", required=True, help="Operator ID")
-@click.option("--from_date", required=True, help="Start date (YYYYMMDD)")
-@click.option("--to_date", required=True, help="End date (YYYYMMDD)")
+@click.option("--from", "from_date", required=True, help="Start date (YYYYMMDD)")
+@click.option("--to", "to_date", required=True, help="End date (YYYYMMDD)")
 @click.option("--format", default="csv", type=click.Choice(["csv", "json"]), help="Output format")
 @click.pass_context
 def chargesby(ctx, opid, from_date, to_date, format):
@@ -239,8 +281,6 @@ def chargesby(ctx, opid, from_date, to_date, format):
         click.echo(f"Error: {response.status_code}, {response.text}")
 
 
-@click.command()
-@click.option("--source", required=True, type=click.Path(exists=True), help="Path to CSV file")
 @click.pass_context
 def addpasses(ctx, source):
     """Upload new passes from a CSV file."""
@@ -265,6 +305,35 @@ def addpasses(ctx, source):
                 click.echo(f"Upload failed: {response.status_code}, {response.text}")
     except Exception as e:
         click.echo(f"Error: {str(e)}")
+
+
+
+"""@click.command()
+@click.option("--source", required=True, type=click.Path(exists=True), help="Path to CSV file")
+@click.pass_context
+def addpasses(ctx, source):
+    
+    endpoint = "admin/addpasses"
+    try:
+        with open(source, "rb") as csv_file:
+            m = MultipartEncoder(
+                fields={
+                    'file': ('passes-sample.csv', csv_file, 'text/csv')
+                }
+            )
+            headers = {
+                "X-OBSERVATORY-AUTH": ctx.obj.get_token(),
+                "Content-Type": m.content_type  # Correct Content-Type for multipart form data
+            }
+            click.echo(f"Uploading file: {source}")
+            response = requests.post(f"{BASE_URL}/{endpoint}", headers=headers, data=m, verify=False)
+
+            if response.status_code == 200:
+                click.echo("Passes uploaded successfully.")
+            else:
+                click.echo(f"Upload failed: {response.status_code}, {response.text}")
+    except Exception as e:
+        click.echo(f"Error: {str(e)}")"""
 
 
 @click.command()
@@ -318,7 +387,7 @@ def users(ctx):
         click.echo(f"Error fetching users: {response.status_code}, {response.text}")
 
 # Add the 'addpasses' command under the 'admin' group
-admin.add_command(addpasses)
+"""admin.add_command(addpasses)"""
 
 # Register the 'admin' group in the main CLI group
 cli.add_command(admin)
@@ -330,7 +399,7 @@ cli.add_command(tollstationpasses)
 cli.add_command(passanalysis)
 cli.add_command(passescost)
 cli.add_command(chargesby)
-cli.add_command(addpasses)
+"""cli.add_command(addpasses)"""
 cli.add_command(resetstations)
 cli.add_command(resetpasses)
 cli.add_command(usermod)

@@ -102,13 +102,20 @@ class Pass(db.Model):
     def __repr__(self):
         return f'<Pass {self.pass_id}>'
 
+
 # Operator Delinquency Table
 class OperatorDelinquency(db.Model):
     __tablename__ = 'operator_delinquency'
-    debtor_id = db.Column(db.String(4), primary_key=True)  # Matches the table column name
-    creditor_id = db.Column(db.String(4), primary_key=True)  # Matches the table column name
+    debtor_id = db.Column(db.String(4), db.ForeignKey('operator.operator_id'), primary_key=True)
+    creditor_id = db.Column(db.String(4), db.ForeignKey('operator.operator_id'), primary_key=True)
     debt = db.Column(db.Numeric(10, 2), nullable=False)
-    day = db.Column(db.DateTime, primary_key=True)  # Matches the composite primary key
+    day = db.Column(db.DateTime, primary_key=True)
+
+    # Add relationships to the Operator model
+    debtor = db.relationship("Operator", foreign_keys=[debtor_id], 
+                           backref=db.backref("debts", cascade="all, delete-orphan"))
+    creditor = db.relationship("Operator", foreign_keys=[creditor_id], 
+                             backref=db.backref("credits", cascade="all, delete-orphan"))
 
     def __repr__(self):
         return f'<OperatorDelinquency {self.debtor_id} -> {self.creditor_id}>'
