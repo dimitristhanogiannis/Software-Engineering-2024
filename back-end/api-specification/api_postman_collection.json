@@ -53,7 +53,7 @@
 				"name": "Successful login",
 				"status": "OK",
 				"code": 200,
-				"body": "{\n  \"token\": \"eyJhbGciOiJIUzI1...\"\n}",
+				"body": "{\n  \"token\": \"FOO\"\n}",
 				"header": [
 				  {
 					"key": "Content-Type",
@@ -209,7 +209,7 @@
 				"name": "Healthcheck successful",
 				"status": "OK",
 				"code": 200,
-				"body": "{\n  \"status\": \"OK\",\n  \"dbconnection\": \"Connected\",\n  \"n_stations\": 10,\n  \"n_tags\": 20,\n  \"n_passes\": 30\n}",
+				"body": "{\n  \"status\": \"OK\",\n  \"dbconnection\": \"mongodb://localhost:27017/tolldb\",\n  \"n_stations\": 10,\n  \"n_tags\": 50,\n  \"n_passes\": 500\n}",
 				"header": [
 				  {
 					"key": "Content-Type",
@@ -221,7 +221,7 @@
 				"name": "Unauthorized",
 				"status": "Unauthorized",
 				"code": 401,
-				"body": "{\n  \"message\": \"Invalid or missing token\"\n}",
+				"body": "{\n  \"status\": \"failed\",\n  \"dbconnection\": \"mongodb://localhost:27017/tolldb\"\n}",
 				"header": [
 				  {
 					"key": "Content-Type",
@@ -273,7 +273,7 @@
 				"name": "Stations reset successfully",
 				"status": "OK",
 				"code": 200,
-				"body": "{\n  \"status\": \"Stations reset successfully\"\n}",
+				"body": "{\n  \"status\": \"OK\"\n}",
 				"header": [
 				  {
 					"key": "Content-Type",
@@ -297,7 +297,7 @@
 				"name": "Internal server error",
 				"status": "Internal Server Error",
 				"code": 500,
-				"body": "{\n  \"message\": \"Internal server error\"\n}",
+				"body": "{\n  \"status\": \"failed\",\n  \"info\": \"Database error\"\n}",
 				"header": [
 				  {
 					"key": "Content-Type",
@@ -337,7 +337,7 @@
 				"name": "Passes reset successfully",
 				"status": "OK",
 				"code": 200,
-				"body": "{\n  \"status\": \"Passes reset successfully\"\n}",
+				"body": "{\n  \"status\": \"OK\"\n}",
 				"header": [
 				  {
 					"key": "Content-Type",
@@ -361,7 +361,7 @@
 				"name": "Internal server error",
 				"status": "Internal Server Error",
 				"code": 500,
-				"body": "{\n  \"message\": \"Internal server error\"\n}",
+				"body": "{\n  \"status\": \"failed\",\n  \"info\": \"Database error\"\n}",
 				"header": [
 				  {
 					"key": "Content-Type",
@@ -415,7 +415,7 @@
 				"name": "Passes added successfully",
 				"status": "OK",
 				"code": 200,
-				"body": "{\n  \"status\": \"Passes added successfully\",\n  \"info\": \"Additional information about the operation\"\n}",
+				"body": "{\n  \"status\": \"OK\",\n  \"info\": \"Passes added successfully\"\n}",
 				"header": [
 				  {
 					"key": "Content-Type",
@@ -427,7 +427,7 @@
 				"name": "Bad request",
 				"status": "Bad Request",
 				"code": 400,
-				"body": "{\n  \"message\": \"Missing or invalid file\"\n}",
+				"body": "{\n  \"status\": \"failed\",\n  \"info\": \"Missing or invalid file\"\n}",
 				"header": [
 				  {
 					"key": "Content-Type",
@@ -451,7 +451,7 @@
 				"name": "Internal server error",
 				"status": "Internal Server Error",
 				"code": 500,
-				"body": "{\n  \"message\": \"Internal server error\"\n}",
+				"body": "{\n  \"status\": \"failed\",\n  \"info\": \"Internal server error\"\n}",
 				"header": [
 				  {
 					"key": "Content-Type",
@@ -518,7 +518,7 @@
 				"name": "Passes retrieved successfully",
 				"status": "OK",
 				"code": 200,
-				"body": "{\n  \"tollStationID\": \"<string>\",\n  \"requestTimestamp\": \"<dateTime>\",\n  \"periodFrom\": \"<date>\",\n  \"periodTo\": \"<date>\",\n  \"nPasses\": <integer>,\n  \"passList\": [\n    {\n      \"passIndex\": <integer>,\n      \"passID\": \"<string>\",\n      \"timestamp\": \"<dateTime>\",\n      \"tagID\": \"<string>\",\n      \"tagProvider\": \"<string>\",\n      \"passType\": \"<string>\",\n      \"passCharge\": <number>\n    }\n  ]\n}",
+				"body": "{\n  \"stationID\": \"ST123\",\n  \"stationOperator\": \"Operator A\",\n  \"requestTimestamp\": \"2024-01-01T12:00:00Z\",\n  \"periodFrom\": \"20240101\",\n  \"periodTo\": \"20240131\",\n  \"nPasses\": 100,\n  \"passList\": [\n    {\n      \"passIndex\": 1,\n      \"passID\": \"P001\",\n      \"timestamp\": \"2024-01-15T08:30:00Z\",\n      \"tagID\": \"TAG001\",\n      \"tagProvider\": \"Provider X\",\n      \"passType\": \"home\",\n      \"passCharge\": 2.5\n    }\n  ]\n}",
 				"header": [
 				  {
 					"key": "Content-Type",
@@ -645,7 +645,7 @@
 				"name": "Pass analysis retrieved successfully",
 				"status": "OK",
 				"code": 200,
-				"body": "{\n  \"stationOpID\": \"<string>\",\n  \"tagOpID\": \"<string>\",\n  \"requestTimestamp\": \"<dateTime>\",\n  \"periodFrom\": \"<dateTime>\",\n  \"periodTo\": \"<dateTime>\",\n  \"nPasses\": <integer>,\n  \"passList\": [\n    {\n      \"passIndex\": <integer>,\n      \"passID\": \"<string>\",\n      \"stationID\": \"<string>\",\n      \"timestamp\": \"<dateTime>\",\n      \"tagID\": \"<string>\",\n      \"passCharge\": <number>\n    }\n  ]\n}",
+				"body": "{\n  \"stationOpID\": \"OP123\",\n  \"tagOpID\": \"TAG456\",\n  \"requestTimestamp\": \"2024-02-01T12:00:00Z\",\n  \"periodFrom\": \"20240201\",\n  \"periodTo\": \"20240228\",\n  \"nPasses\": 50,\n  \"passList\": [\n    {\n      \"passIndex\": 1,\n      \"passID\": \"PA001\",\n      \"stationID\": \"ST001\",\n      \"timestamp\": \"2024-02-15T09:00:00Z\",\n      \"tagID\": \"TAG789\",\n      \"passCharge\": 3.75\n    }\n  ]\n}",
 				"header": [
 				  {
 					"key": "Content-Type",
@@ -760,7 +760,7 @@
 				"name": "Pass costs calculated successfully",
 				"status": "OK",
 				"code": 200,
-				"body": "{\n  \"tollOpID\": \"<string>\",\n  \"tagOpID\": \"<string>\",\n  \"requestTimestamp\": \"<dateTime>\",\n  \"periodFrom\": \"<dateTime>\",\n  \"periodTo\": \"<dateTime>\",\n  \"nPasses\": <integer>,\n  \"passesCost\": <number>\n}",
+				"body": "{\n  \"tollOpID\": \"TOLL001\",\n  \"tagOpID\": \"TAG001\",\n  \"requestTimestamp\": \"2024-03-01T12:00:00Z\",\n  \"periodFrom\": \"20240301\",\n  \"periodTo\": \"20240331\",\n  \"nPasses\": 80,\n  \"passesCost\": 200.5\n}",
 				"header": [
 				  {
 					"key": "Content-Type",
@@ -863,7 +863,7 @@
 				"name": "Charges calculated successfully",
 				"status": "OK",
 				"code": 200,
-				"body": "{\n  \"tollOpID\": \"<string>\",\n  \"requestTimestamp\": \"<dateTime>\",\n  \"periodFrom\": \"<dateTime>\",\n  \"periodTo\": \"<dateTime>\",\n  \"vOpList\": [\n    {\n      \"visitingOpID\": \"<string>\",\n      \"nPasses\": <integer>,\n      \"passesCost\": <number>\n    }\n  ]\n}",
+				"body": "{\n  \"tollOpID\": \"TOLL001\",\n  \"requestTimestamp\": \"2024-04-01T12:00:00Z\",\n  \"periodFrom\": \"20240401\",\n  \"periodTo\": \"20240430\",\n  \"vOpList\": [\n    {\n      \"visitingOpID\": \"OP789\",\n      \"nPasses\": 60,\n      \"passesCost\": 150.0\n    }\n  ]\n}",
 				"header": [
 				  {
 					"key": "Content-Type",
@@ -973,7 +973,7 @@
 				"name": "Amounts owed retrieved successfully",
 				"status": "OK",
 				"code": 200,
-				"body": "{\n  \"tagOpID\": \"<string>\",\n  \"requestTimestamp\": \"<dateTime>\",\n  \"periodFrom\": \"<dateTime>\",\n  \"periodTo\": \"<dateTime>\",\n  \"tOpList\": [\n    {\n      \"tollOpID\": \"<string>\",\n      \"passesCost\": <number>\n    }\n  ]\n}",
+				"body": "{\n  \"tagOpID\": \"TAG001\",\n  \"requestTimestamp\": \"2024-05-01T12:00:00Z\",\n  \"periodFrom\": \"20240501\",\n  \"periodTo\": \"20240531\",\n  \"tOpList\": [\n    {\n      \"tollOpID\": \"TOLL002\",\n      \"passesCost\": 120.0\n    }\n  ]\n}",
 				"header": [
 				  {
 					"key": "Content-Type",
@@ -1082,7 +1082,7 @@
 				"name": "Debts settled successfully",
 				"status": "OK",
 				"code": 200,
-				"body": "{\n  \"message\": \"Debts settled successfully\",\n  \"tagOpID\": \"<string>\",\n  \"tollOpID\": \"<string>\",\n  \"date_from\": \"<date>\",\n  \"date_to\": \"<date>\",\n  \"deleted_rows\": <integer>\n}",
+				"body": "{\n  \"message\": \"Debts settled successfully\",\n  \"tagOpID\": \"TAG001\",\n  \"tollOpID\": \"TOLL001\",\n  \"date_from\": \"20240101\",\n  \"date_to\": \"20240131\",\n  \"deleted_rows\": 10\n}",
 				"header": [
 				  {
 					"key": "Content-Type",
@@ -1147,7 +1147,7 @@
 			  "header": [
 				{
 				  "key": "Accept",
-				  "value": "application/json"
+				  "value": "application/json, text/csv"
 				},
 				{
 				  "key": "Authorization",
@@ -1168,7 +1168,7 @@
 				"query": [
 				  {
 					"key": "format",
-					"value": "json"
+					"value": "{{format}}"
 				  }
 				],
 				"variable": [
@@ -1192,7 +1192,7 @@
 				"name": "Pass summary retrieved successfully",
 				"status": "OK",
 				"code": 200,
-				"body": "{\n  \"requestTimestamp\": \"<dateTime>\",\n  \"operatorID\": \"<string>\",\n  \"periodFrom\": \"<date>\",\n  \"periodTo\": \"<date>\",\n  \"tollStations\": [\n    {\n      \"stationName\": \"<string>\",\n      \"lat\": <number>,\n      \"long\": <number>,\n      \"stationOperator\": \"<string>\",\n      \"Price1\": <number>,\n      \"Price2\": <number>,\n      \"Price3\": <number>,\n      \"Price4\": <number>,\n      \"nPasses\": <integer>,\n      \"totalPassCharge\": <number>\n    }\n  ]\n}",
+				"body": "{\n  \"requestTimestamp\": \"2024-06-01T12:00:00Z\",\n  \"operatorID\": \"OP123\",\n  \"periodFrom\": \"20240601\",\n  \"periodTo\": \"20240630\",\n  \"tollStations\": [\n    {\n      \"stationName\": \"Station A\",\n      \"lat\": 37.12345,\n      \"long\": 22.12345,\n      \"stationOperator\": \"Operator A\",\n      \"Price1\": 1.0,\n      \"Price2\": 2.0,\n      \"Price3\": 3.0,\n      \"Price4\": 4.0,\n      \"nPasses\": 100,\n      \"totalPassCharge\": 250.0\n    }\n  ]\n}",
 				"header": [
 				  {
 					"key": "Content-Type",
@@ -1247,7 +1247,7 @@
 				"name": "Internal server error",
 				"status": "Internal Server Error",
 				"code": 500,
-				"body": "{\n  \"message\": \"Unexpected error\"\n}",
+				"body": "{\n  \"message\": \"Unexpected error: <error details>\"\n}",
 				"header": [
 				  {
 					"key": "Content-Type",
@@ -1269,7 +1269,7 @@
 			  "header": [
 				{
 				  "key": "Accept",
-				  "value": "application/json"
+				  "value": "application/json, text/csv"
 				},
 				{
 				  "key": "Authorization",
@@ -1288,7 +1288,7 @@
 				"query": [
 				  {
 					"key": "format",
-					"value": "json"
+					"value": "{{format}}"
 				  }
 				],
 				"variable": [
@@ -1304,7 +1304,7 @@
 				"name": "Operator OpID retrieved successfully",
 				"status": "OK",
 				"code": 200,
-				"body": "{\n  \"OpID\": \"<string>\"\n}",
+				"body": "{\n  \"OpID\": \"OP123\"\n}",
 				"header": [
 				  {
 					"key": "Content-Type",
@@ -1352,7 +1352,7 @@
 				"name": "Internal server error",
 				"status": "Internal Server Error",
 				"code": 500,
-				"body": "{\n  \"message\": \"Unexpected error\"\n}",
+				"body": "{\n  \"message\": \"Unexpected error: <error details>\"\n}",
 				"header": [
 				  {
 					"key": "Content-Type",
@@ -1380,4 +1380,3 @@
 	  }
 	]
   }
-  

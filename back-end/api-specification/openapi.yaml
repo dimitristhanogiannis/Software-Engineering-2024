@@ -10,7 +10,9 @@ paths:
   /login:
     post:
       summary: User login
-      description: Authenticates a user and returns a JWT token.
+      description: >
+        Authenticates a user using application/x-www-form-urlencoded parameters (username and password).
+        On success returns a JSON object containing the JWT token.
       requestBody:
         required: true
         content:
@@ -29,7 +31,7 @@ paths:
                 - password
       responses:
         '200':
-          description: Successful login
+          description: Successful login; returns token.
           content:
             application/json:
               schema:
@@ -38,36 +40,98 @@ paths:
                   token:
                     type: string
                     description: JWT token for authenticated requests.
+              example:
+                token: "FOO"
         '400':
-          description: Bad request (missing or invalid parameters)
+          description: Bad request (missing or invalid parameters).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Missing or invalid parameters"
         '401':
-          description: Unauthorized (invalid credentials)
+          description: Unauthorized (invalid credentials).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Invalid credentials"
         '500':
-          description: Internal server error
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Internal server error"
   /logout:
     post:
       summary: User logout
-      description: Invalidates the JWT token.
+      description: >
+        Invalidates the JWT token. No parameters are passed; the token is expected in the Authorization header.
+        On success, returns status 200 with an empty body.
       security:
         - BearerAuth: []
       responses:
         '200':
-          description: Successful logout
+          description: Successful logout; empty response body.
+          content: {}
         '400':
-          description: Bad request (missing token)
+          description: Bad request (missing token).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Missing token"
         '401':
-          description: Unauthorized (invalid or expired token)
+          description: Unauthorized (invalid or expired token).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Invalid or expired token"
         '500':
-          description: Internal server error
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Internal server error"
   /admin/healthcheck:
     get:
       summary: Healthcheck
-      description: Checks the health of the system and database connection.
+      description: >
+        Checks the connectivity between the user and the database.
+        On success returns status 200 with a JSON object containing status, dbconnection string, and counts.
+        Otherwise returns 401 with a failed status.
       security:
         - BearerAuth: []
       responses:
         '200':
-          description: Healthcheck successful
+          description: Healthcheck successful.
           content:
             application/json:
               schema:
@@ -75,32 +139,56 @@ paths:
                 properties:
                   status:
                     type: string
-                    description: Status of the system.
                   dbconnection:
                     type: string
-                    description: Database connection string.
                   n_stations:
                     type: integer
-                    description: Number of toll stations.
                   n_tags:
                     type: integer
-                    description: Number of tags.
                   n_passes:
                     type: integer
-                    description: Number of passes.
+              example:
+                status: "OK"
+                dbconnection: "mongodb://localhost:27017/tolldb"
+                n_stations: 10
+                n_tags: 50
+                n_passes: 500
         '401':
-          description: Unauthorized (invalid or missing token)
+          description: Unauthorized; healthcheck failed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  dbconnection:
+                    type: string
+              example:
+                status: "failed"
+                dbconnection: "mongodb://localhost:27017/tolldb"
         '500':
-          description: Internal server error
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Internal server error"
   /admin/resetstations:
     post:
       summary: Reset toll stations
-      description: Resets the toll stations data by clearing and reloading from a CSV file.
+      description: >
+        Initializes the toll stations table with data from tollstations2024.csv.
+        On success returns {"status":"OK"}; otherwise returns {"status":"failed", "info": <reason>}.
       security:
         - BearerAuth: []
       responses:
         '200':
-          description: Toll stations reset successfully
+          description: Toll stations reset successfully.
           content:
             application/json:
               schema:
@@ -108,20 +196,44 @@ paths:
                 properties:
                   status:
                     type: string
-                    description: Status of the operation.
+              example:
+                status: "OK"
         '401':
-          description: Unauthorized (invalid or missing token)
+          description: Unauthorized.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Invalid or missing token"
         '500':
-          description: Internal server error
+          description: Internal server error while resetting stations.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  info:
+                    type: string
+              example:
+                status: "failed"
+                info: "Database error"
   /admin/resetpasses:
     post:
       summary: Reset passes
-      description: Resets all pass-related data, including tags and operator delinquency.
+      description: >
+        Deletes all pass events and clears related collections.
+        On success returns {"status":"OK"}; otherwise returns {"status":"failed", "info": <reason>}.
       security:
         - BearerAuth: []
       responses:
         '200':
-          description: Passes reset successfully
+          description: Passes reset successfully.
           content:
             application/json:
               schema:
@@ -129,15 +241,39 @@ paths:
                 properties:
                   status:
                     type: string
-                    description: Status of the operation.
+              example:
+                status: "OK"
         '401':
-          description: Unauthorized (invalid or missing token)
+          description: Unauthorized.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Invalid or missing token"
         '500':
-          description: Internal server error
+          description: Internal server error while resetting passes.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  info:
+                    type: string
+              example:
+                status: "failed"
+                info: "Database error"
   /admin/addpasses:
     post:
       summary: Add passes
-      description: Adds passes from a CSV file.
+      description: >
+        Updates pass events using data from an uploaded CSV file (multipart/form-data, text/csv).
+        On success returns {"status":"OK", "info": <additional info>}; otherwise returns {"status":"failed", "info": <reason>}.
       security:
         - BearerAuth: []
       requestBody:
@@ -153,7 +289,7 @@ paths:
                   description: CSV file containing pass data.
       responses:
         '200':
-          description: Passes added successfully
+          description: Passes added successfully.
           content:
             application/json:
               schema:
@@ -161,20 +297,56 @@ paths:
                 properties:
                   status:
                     type: string
-                    description: Status of the operation.
                   info:
                     type: string
-                    description: Additional information about the operation.
+              example:
+                status: "OK"
+                info: "Passes added successfully"
         '400':
-          description: Bad request (missing or invalid file)
+          description: Bad request (missing or invalid file).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  info:
+                    type: string
+              example:
+                status: "failed"
+                info: "Missing or invalid file"
         '401':
-          description: Unauthorized (invalid or missing token)
+          description: Unauthorized.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Invalid or missing token"
         '500':
-          description: Internal server error
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  info:
+                    type: string
+              example:
+                status: "failed"
+                info: "Internal server error"
   /tollStationPasses/{tollStationID}/{date_from}/{date_to}:
     get:
       summary: Get passes for a toll station
-      description: Retrieves passes for a specific toll station within a date range.
+      description: >
+        Retrieves pass events for a specific toll station and period.
+        The response includes station details and a list of passes.
       security:
         - BearerAuth: []
       parameters:
@@ -189,18 +361,18 @@ paths:
           required: true
           schema:
             type: string
-            format: date
+            pattern: '^\d{8}$'
           description: Start date in YYYYMMDD format.
         - name: date_to
           in: path
           required: true
           schema:
             type: string
-            format: date
+            pattern: '^\d{8}$'
           description: End date in YYYYMMDD format.
       responses:
         '200':
-          description: Passes retrieved successfully
+          description: Passes retrieved successfully.
           content:
             application/json:
               schema:
@@ -208,25 +380,17 @@ paths:
                 properties:
                   stationID:
                     type: string
-                    description: ID of the toll station.
                   stationOperator:
                     type: string
-                    description: Name of the toll station operator.
                   requestTimestamp:
                     type: string
                     format: date-time
-                    description: Timestamp of the request.
                   periodFrom:
                     type: string
-                    format: date-time
-                    description: Start of the period.
                   periodTo:
                     type: string
-                    format: date-time
-                    description: End of the period.
                   nPasses:
                     type: integer
-                    description: Number of passes.
                   passList:
                     type: array
                     items:
@@ -234,44 +398,88 @@ paths:
                       properties:
                         passIndex:
                           type: integer
-                          description: Index of the pass.
                         passID:
                           type: string
-                          description: ID of the pass.
                         timestamp:
                           type: string
                           format: date-time
-                          description: Timestamp of the pass.
                         tagID:
                           type: string
-                          description: ID of the tag.
                         tagProvider:
                           type: string
-                          description: Provider of the tag.
                         passType:
                           type: string
-                          description: Type of the pass (home/visitor).
+                          description: "home or visitor"
                         passCharge:
                           type: number
                           format: float
-                          description: Charge of the pass.
-            text/csv:
-              schema:
-                type: string
+              example:
+                stationID: "ST123"
+                stationOperator: "Operator A"
+                requestTimestamp: "2024-01-01T12:00:00Z"
+                periodFrom: "20240101"
+                periodTo: "20240131"
+                nPasses: 100
+                passList:
+                  - passIndex: 1
+                    passID: "P001"
+                    timestamp: "2024-01-15T08:30:00Z"
+                    tagID: "TAG001"
+                    tagProvider: "Provider X"
+                    passType: "home"
+                    passCharge: 2.5
         '204':
-          description: No passes found
+          description: No passes found.
+          content: {}
         '400':
-          description: Bad request (invalid date format)
+          description: Bad request (invalid date format).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Invalid date format"
         '401':
-          description: Unauthorized (invalid or missing token)
+          description: Unauthorized (invalid or missing token).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Invalid or missing token"
         '404':
-          description: Toll station not found
+          description: Toll station not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Toll station not found"
         '500':
-          description: Internal server error
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Internal server error"
   /passAnalysis/{stationOpID}/{tagOpID}/{date_from}/{date_to}:
     get:
       summary: Analyze passes between operators
-      description: Retrieves pass analysis data between two operators within a date range.
+      description: >
+        Retrieves pass analysis data between a station operator and a tag operator over a given period.
       security:
         - BearerAuth: []
       parameters:
@@ -292,18 +500,18 @@ paths:
           required: true
           schema:
             type: string
-            format: date
+            pattern: '^\d{8}$'
           description: Start date in YYYYMMDD format.
         - name: date_to
           in: path
           required: true
           schema:
             type: string
-            format: date
+            pattern: '^\d{8}$'
           description: End date in YYYYMMDD format.
       responses:
         '200':
-          description: Pass analysis retrieved successfully
+          description: Pass analysis retrieved successfully.
           content:
             application/json:
               schema:
@@ -311,25 +519,17 @@ paths:
                 properties:
                   stationOpID:
                     type: string
-                    description: ID of the station operator.
                   tagOpID:
                     type: string
-                    description: ID of the tag operator.
                   requestTimestamp:
                     type: string
                     format: date-time
-                    description: Timestamp of the request.
                   periodFrom:
                     type: string
-                    format: date-time
-                    description: Start of the period.
                   periodTo:
                     type: string
-                    format: date-time
-                    description: End of the period.
                   nPasses:
                     type: integer
-                    description: Number of passes.
                   passList:
                     type: array
                     items:
@@ -337,39 +537,73 @@ paths:
                       properties:
                         passIndex:
                           type: integer
-                          description: Index of the pass.
                         passID:
                           type: string
-                          description: ID of the pass.
                         stationID:
                           type: string
-                          description: ID of the station.
                         timestamp:
                           type: string
                           format: date-time
-                          description: Timestamp of the pass.
                         tagID:
                           type: string
-                          description: ID of the tag.
                         passCharge:
                           type: number
                           format: float
-                          description: Charge of the pass.
-            text/csv:
-              schema:
-                type: string
+              example:
+                stationOpID: "OP123"
+                tagOpID: "TAG456"
+                requestTimestamp: "2024-02-01T12:00:00Z"
+                periodFrom: "20240201"
+                periodTo: "20240228"
+                nPasses: 50
+                passList:
+                  - passIndex: 1
+                    passID: "PA001"
+                    stationID: "ST001"
+                    timestamp: "2024-02-15T09:00:00Z"
+                    tagID: "TAG789"
+                    passCharge: 3.75
         '204':
-          description: No passes found
+          description: No passes found.
+          content: {}
         '400':
-          description: Bad request (invalid date format)
+          description: Bad request (invalid date format).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Invalid date format"
         '401':
-          description: Unauthorized (invalid or missing token)
+          description: Unauthorized (invalid or missing token).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Invalid or missing token"
         '500':
-          description: Internal server error
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Internal server error"
   /passesCost/{tollOpID}/{tagOpID}/{date_from}/{date_to}:
     get:
       summary: Calculate pass costs
-      description: Calculates the cost of passes between two operators within a date range.
+      description: >
+        Calculates the number of pass events and the total cost (amount owed) for the given operators and period.
       security:
         - BearerAuth: []
       parameters:
@@ -390,18 +624,18 @@ paths:
           required: true
           schema:
             type: string
-            format: date
+            pattern: '^\d{8}$'
           description: Start date in YYYYMMDD format.
         - name: date_to
           in: path
           required: true
           schema:
             type: string
-            format: date
+            pattern: '^\d{8}$'
           description: End date in YYYYMMDD format.
       responses:
         '200':
-          description: Pass costs calculated successfully
+          description: Pass costs calculated successfully.
           content:
             application/json:
               schema:
@@ -409,42 +643,66 @@ paths:
                 properties:
                   tollOpID:
                     type: string
-                    description: ID of the toll operator.
                   tagOpID:
                     type: string
-                    description: ID of the tag operator.
                   requestTimestamp:
                     type: string
                     format: date-time
-                    description: Timestamp of the request.
                   periodFrom:
                     type: string
-                    format: date-time
-                    description: Start of the period.
                   periodTo:
                     type: string
-                    format: date-time
-                    description: End of the period.
                   nPasses:
                     type: integer
-                    description: Number of passes.
                   passesCost:
                     type: number
                     format: float
-                    description: Total cost of passes.
-            text/csv:
-              schema:
-                type: string
+              example:
+                tollOpID: "TOLL001"
+                tagOpID: "TAG001"
+                requestTimestamp: "2024-03-01T12:00:00Z"
+                periodFrom: "20240301"
+                periodTo: "20240331"
+                nPasses: 80
+                passesCost: 200.5
         '400':
-          description: Bad request (invalid date format)
+          description: Bad request (invalid date format).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Invalid date format"
         '401':
-          description: Unauthorized (invalid or missing token)
+          description: Unauthorized (invalid or missing token).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Invalid or missing token"
         '500':
-          description: Internal server error
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Internal server error"
   /chargesBy/{tollOpID}/{date_from}/{date_to}:
     get:
       summary: Calculate charges by other operators
-      description: Calculates charges by other operators to a specific operator within a date range.
+      description: >
+        Returns, for a given toll operator and period, the list of visiting operators with the number of pass events and total cost each owes.
       security:
         - BearerAuth: []
       parameters:
@@ -459,18 +717,18 @@ paths:
           required: true
           schema:
             type: string
-            format: date
+            pattern: '^\d{8}$'
           description: Start date in YYYYMMDD format.
         - name: date_to
           in: path
           required: true
           schema:
             type: string
-            format: date
+            pattern: '^\d{8}$'
           description: End date in YYYYMMDD format.
       responses:
         '200':
-          description: Charges calculated successfully
+          description: Charges calculated successfully.
           content:
             application/json:
               schema:
@@ -478,19 +736,13 @@ paths:
                 properties:
                   tollOpID:
                     type: string
-                    description: ID of the toll operator.
                   requestTimestamp:
                     type: string
                     format: date-time
-                    description: Timestamp of the request.
                   periodFrom:
                     type: string
-                    format: date-time
-                    description: Start of the period.
                   periodTo:
                     type: string
-                    format: date-time
-                    description: End of the period.
                   vOpList:
                     type: array
                     items:
@@ -498,29 +750,61 @@ paths:
                       properties:
                         visitingOpID:
                           type: string
-                          description: ID of the visiting operator.
                         nPasses:
                           type: integer
-                          description: Number of passes.
                         passesCost:
                           type: number
                           format: float
-                          description: Total cost of passes.
-            text/csv:
-              schema:
-                type: string
+              example:
+                tollOpID: "TOLL001"
+                requestTimestamp: "2024-04-01T12:00:00Z"
+                periodFrom: "20240401"
+                periodTo: "20240430"
+                vOpList:
+                  - visitingOpID: "OP789"
+                    nPasses: 60
+                    passesCost: 150.0
         '204':
-          description: No charges found
+          description: No charges found.
+          content: {}
         '400':
-          description: Bad request (invalid date format)
+          description: Bad request (invalid date format).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Invalid date format"
         '401':
-          description: Unauthorized (invalid or missing token)
+          description: Unauthorized (invalid or missing token).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Invalid or missing token"
         '500':
-          description: Internal server error
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Internal server error"
   /owedBy/{tagOpID}/{date_from}/{date_to}:
     get:
       summary: Calculate amounts owed by a tag operator
-      description: Retrieves amounts owed by a tag operator to other operators within a date range.
+      description: >
+        Retrieves the amounts that a tag operator owes to other toll operators over a given period.
       security:
         - BearerAuth: []
       parameters:
@@ -535,18 +819,18 @@ paths:
           required: true
           schema:
             type: string
-            format: date
+            pattern: '^\d{8}$'
           description: Start date in YYYYMMDD format.
         - name: date_to
           in: path
           required: true
           schema:
             type: string
-            format: date
+            pattern: '^\d{8}$'
           description: End date in YYYYMMDD format.
       responses:
         '200':
-          description: Amounts owed retrieved successfully
+          description: Amounts owed retrieved successfully.
           content:
             application/json:
               schema:
@@ -554,19 +838,13 @@ paths:
                 properties:
                   tagOpID:
                     type: string
-                    description: ID of the tag operator.
                   requestTimestamp:
                     type: string
                     format: date-time
-                    description: Timestamp of the request.
                   periodFrom:
                     type: string
-                    format: date-time
-                    description: Start of the period.
                   periodTo:
                     type: string
-                    format: date-time
-                    description: End of the period.
                   tOpList:
                     type: array
                     items:
@@ -574,26 +852,59 @@ paths:
                       properties:
                         tollOpID:
                           type: string
-                          description: ID of the toll operator.
                         passesCost:
                           type: number
                           format: float
-                          description: Total cost of passes.
-            text/csv:
-              schema:
-                type: string
+              example:
+                tagOpID: "TAG001"
+                requestTimestamp: "2024-05-01T12:00:00Z"
+                periodFrom: "20240501"
+                periodTo: "20240531"
+                tOpList:
+                  - tollOpID: "TOLL002"
+                    passesCost: 120.0
         '204':
-          description: No debts found
+          description: No debts found.
+          content: {}
         '400':
-          description: Bad request (invalid date format)
+          description: Bad request (invalid date format).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Invalid date format"
         '401':
-          description: Unauthorized (invalid or missing token)
+          description: Unauthorized (invalid or missing token).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Invalid or missing token"
         '500':
-          description: Internal server error
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Internal server error"
   /settleDebts/{TagOpID}/{tollOpID}/{date_from}/{date_to}:
     post:
       summary: Settle debts
-      description: Settles debts between a tag operator and a toll operator within a date range.
+      description: >
+        Settles debts between a tag operator and a toll operator for a given period.
+        On success returns a JSON object with details of the settlement; if there are no debts, returns status 204.
       security:
         - BearerAuth: []
       parameters:
@@ -614,18 +925,18 @@ paths:
           required: true
           schema:
             type: string
-            format: date
+            pattern: '^\d{8}$'
           description: Start date in YYYYMMDD format.
         - name: date_to
           in: path
           required: true
           schema:
             type: string
-            format: date
+            pattern: '^\d{8}$'
           description: End date in YYYYMMDD format.
       responses:
         '200':
-          description: Debts settled successfully
+          description: Debts settled successfully.
           content:
             application/json:
               schema:
@@ -633,38 +944,65 @@ paths:
                 properties:
                   message:
                     type: string
-                    description: Success message.
                   tagOpID:
                     type: string
-                    description: ID of the tag operator.
                   tollOpID:
                     type: string
-                    description: ID of the toll operator.
                   date_from:
                     type: string
-                    format: date
-                    description: Start date of the period.
                   date_to:
                     type: string
-                    format: date
-                    description: End date of the period.
                   deleted_rows:
                     type: integer
-                    description: Number of debt records deleted.
+              example:
+                message: "Debts settled successfully"
+                tagOpID: "TAG001"
+                tollOpID: "TOLL001"
+                date_from: "20240101"
+                date_to: "20240131"
+                deleted_rows: 10
         '204':
-          description: No debts to settle
+          description: No debts to settle.
+          content: {}
         '400':
-          description: Bad request (invalid date format)
+          description: Bad request (invalid date format).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Invalid date format"
         '401':
-          description: Unauthorized (invalid or missing token)
+          description: Unauthorized (invalid or missing token).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Invalid or missing token"
         '500':
-          description: Internal server error
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Internal server error"
   /operatorPassSummary/{OpID}/{date_from}/{date_to}:
     get:
       summary: Retrieve operator pass summary
       description: >
         Retrieves a summary of toll station passes for a given operator.
-        Supports both JSON and CSV formats via the 'format' query parameter.
+        The response supports both JSON and CSV formats via the 'format' query parameter.
       security:
         - BearerAuth: []
       parameters:
@@ -707,16 +1045,12 @@ paths:
                   requestTimestamp:
                     type: string
                     format: date-time
-                    description: Timestamp of the request.
                   operatorID:
                     type: string
-                    description: ID of the operator.
                   periodFrom:
                     type: string
-                    description: Start date of the period (YYYY-MM-DD).
                   periodTo:
                     type: string
-                    description: End date of the period (YYYY-MM-DD).
                   tollStations:
                     type: array
                     items:
@@ -749,30 +1083,75 @@ paths:
                         totalPassCharge:
                           type: number
                           format: float
-            text/csv:
-              schema:
-                type: string
-          headers:
-            Content-Disposition:
-              description: Indicates a file attachment for CSV responses.
-              schema:
-                type: string
+              example:
+                requestTimestamp: "2024-06-01T12:00:00Z"
+                operatorID: "OP123"
+                periodFrom: "20240601"
+                periodTo: "20240630"
+                tollStations:
+                  - stationName: "Station A"
+                    lat: 37.12345
+                    long: 22.12345
+                    stationOperator: "Operator A"
+                    Price1: 1.0
+                    Price2: 2.0
+                    Price3: 3.0
+                    Price4: 4.0
+                    nPasses: 100
+                    totalPassCharge: 250.0
         '204':
           description: No toll station passes found.
+          content: {}
         '400':
-          description: Bad request (e.g., invalid date format).
+          description: Bad request (invalid date format).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Invalid date format. Use YYYYMMDD"
         '401':
-          description: Unauthorized.
+          description: Unauthorized access to this operator's data.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Unauthorized access to this operator's data"
         '404':
           description: Operator not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Operator not found"
         '500':
           description: Internal server error.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Unexpected error: <error details>"
   /operatorByUsername/{username}:
     get:
       summary: Retrieve operator by username
       description: >
         Retrieves the OpID of the operator based on the provided username.
-        Supports JSON and CSV formats via the 'format' query parameter.
+        Supports both JSON and CSV responses via the 'format' query parameter.
       security:
         - BearerAuth: []
       parameters:
@@ -800,23 +1179,52 @@ paths:
                 properties:
                   OpID:
                     type: string
-                    description: The operator's ID, or "admin" if the user is an admin.
-            text/csv:
-              schema:
-                type: string
-          headers:
-            Content-Disposition:
-              description: Indicates a file attachment for CSV responses.
-              schema:
-                type: string
+              example:
+                OpID: "OP123"
         '400':
           description: Bad request.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Bad request"
         '401':
-          description: Unauthorized.
+          description: Unauthorized access.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Unauthorized access"
         '404':
           description: Operator not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Operator not found"
         '500':
           description: Internal server error.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: "Unexpected error: <error details>"
 components:
   securitySchemes:
     BearerAuth:
