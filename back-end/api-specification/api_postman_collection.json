@@ -1,1895 +1,1383 @@
 {
 	"info": {
-		"_postman_id": "e4b7e652-3ca4-40c8-a0dd-63ea0d0acbf2",
-		"name": "Toll Management API",
-		"description": "API for managing toll stations, passes, and operator transactions",
-		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-		"_exporter_id": "40545485"
+	  "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+	  "name": "Toll Management API",
+	  "description": "API for managing toll stations, passes, and operator transactions",
+	  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"item": [
-		{
-			"name": "login",
-			"item": [
+	  {
+		"name": "login",
+		"item": [
+		  {
+			"name": "User login",
+			"request": {
+			  "method": "POST",
+			  "header": [
 				{
-					"name": "User login",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/x-www-form-urlencoded"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "urlencoded",
-							"urlencoded": [
-								{
-									"key": "username",
-									"value": "<string>",
-									"description": "(Required) "
-								},
-								{
-									"key": "password",
-									"value": "<string>",
-									"description": "(Required) "
-								}
-							]
-						},
-						"url": {
-							"raw": "{{baseUrl}}/login",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"login"
-							]
-						}
-					},
-					"response": [
-						{
-							"name": "Successful login",
-							"originalRequest": {
-								"method": "POST",
-								"header": [
-									{
-										"key": "Content-Type",
-										"value": "application/x-www-form-urlencoded"
-									},
-									{
-										"key": "Accept",
-										"value": "application/json"
-									}
-								],
-								"body": {
-									"mode": "urlencoded",
-									"urlencoded": [
-										{
-											"key": "username",
-											"value": "<string>",
-											"description": "(Required) "
-										},
-										{
-											"key": "password",
-											"value": "<string>",
-											"description": "(Required) "
-										}
-									]
-								},
-								"url": {
-									"raw": "{{baseUrl}}/login",
-									"host": [
-										"{{baseUrl}}"
-									],
-									"path": [
-										"login"
-									]
-								}
-							},
-							"status": "OK",
-							"code": 200,
-							"_postman_previewlanguage": "json",
-							"header": [
-								{
-									"key": "Content-Type",
-									"value": "application/json"
-								}
-							],
-							"cookie": [],
-							"body": "{\n  \"token\": \"<string>\"\n}"
-						},
-						{
-							"name": "Bad request",
-							"originalRequest": {
-								"method": "POST",
-								"header": [
-									{
-										"key": "Content-Type",
-										"value": "application/x-www-form-urlencoded"
-									},
-									{
-										"key": "Accept",
-										"value": "application/json"
-									}
-								],
-								"body": {
-									"mode": "urlencoded",
-									"urlencoded": [
-										{
-											"key": "username",
-											"value": "<string>",
-											"description": "(Required) "
-										},
-										{
-											"key": "password",
-											"value": "<string>",
-											"description": "(Required) "
-										}
-									]
-								},
-								"url": {
-									"raw": "{{baseUrl}}/login",
-									"host": [
-										"{{baseUrl}}"
-									],
-									"path": [
-										"login"
-									]
-								}
-							},
-							"status": "Bad Request",
-							"code": 400,
-							"_postman_previewlanguage": "json",
-							"header": [
-								{
-									"key": "Content-Type",
-									"value": "application/json"
-								}
-							],
-							"cookie": [],
-							"body": "{\n  \"message\": \"<string>\",\n  \"status\": \"<string>\",\n  \"info\": \"<string>\"\n}"
-						}
-					]
-				}
-			]
-		},
-		{
-			"name": "logout",
-			"item": [
-				{
-					"name": "User logout",
-					"request": {
-						"auth": {
-							"type": "apikey",
-							"apikey": [
-								{
-									"key": "key",
-									"value": "X-OBSERVATORY-AUTH",
-									"type": "string"
-								},
-								{
-									"key": "value",
-									"value": "{{apiKey}}",
-									"type": "string"
-								},
-								{
-									"key": "in",
-									"value": "header",
-									"type": "string"
-								}
-							]
-						},
-						"method": "POST",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/logout",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"logout"
-							]
-						}
-					},
-					"response": [
-						{
-							"name": "Successfully logged out",
-							"originalRequest": {
-								"method": "POST",
-								"header": [
-									{
-										"key": "X-OBSERVATORY-AUTH",
-										"value": "<API Key>",
-										"description": "Added as a part of security scheme: apikey"
-									}
-								],
-								"url": {
-									"raw": "{{baseUrl}}/logout",
-									"host": [
-										"{{baseUrl}}"
-									],
-									"path": [
-										"logout"
-									]
-								}
-							},
-							"status": "OK",
-							"code": 200,
-							"_postman_previewlanguage": "text",
-							"header": [],
-							"cookie": [],
-							"body": ""
-						},
-						{
-							"name": "Bad request",
-							"originalRequest": {
-								"method": "POST",
-								"header": [
-									{
-										"key": "Accept",
-										"value": "application/json"
-									},
-									{
-										"key": "X-OBSERVATORY-AUTH",
-										"value": "<API Key>",
-										"description": "Added as a part of security scheme: apikey"
-									}
-								],
-								"url": {
-									"raw": "{{baseUrl}}/logout",
-									"host": [
-										"{{baseUrl}}"
-									],
-									"path": [
-										"logout"
-									]
-								}
-							},
-							"status": "Bad Request",
-							"code": 400,
-							"_postman_previewlanguage": "json",
-							"header": [
-								{
-									"key": "Content-Type",
-									"value": "application/json"
-								}
-							],
-							"cookie": [],
-							"body": "{\n  \"message\": \"<string>\",\n  \"status\": \"<string>\",\n  \"info\": \"<string>\"\n}"
-						}
-					]
-				}
-			]
-		},
-		{
-			"name": "admin",
-			"item": [
-				{
-					"name": "healthcheck",
-					"item": [
-						{
-							"name": "Check system health",
-							"request": {
-								"auth": {
-									"type": "apikey",
-									"apikey": [
-										{
-											"key": "key",
-											"value": "X-OBSERVATORY-AUTH",
-											"type": "string"
-										},
-										{
-											"key": "value",
-											"value": "{{apiKey}}",
-											"type": "string"
-										},
-										{
-											"key": "in",
-											"value": "header",
-											"type": "string"
-										}
-									]
-								},
-								"method": "GET",
-								"header": [
-									{
-										"key": "Accept",
-										"value": "application/json"
-									}
-								],
-								"url": {
-									"raw": "{{baseUrl}}/admin/healthcheck",
-									"host": [
-										"{{baseUrl}}"
-									],
-									"path": [
-										"admin",
-										"healthcheck"
-									]
-								}
-							},
-							"response": [
-								{
-									"name": "System health status",
-									"originalRequest": {
-										"method": "GET",
-										"header": [
-											{
-												"key": "Accept",
-												"value": "application/json"
-											},
-											{
-												"key": "X-OBSERVATORY-AUTH",
-												"value": "<API Key>",
-												"description": "Added as a part of security scheme: apikey"
-											}
-										],
-										"url": {
-											"raw": "{{baseUrl}}/admin/healthcheck",
-											"host": [
-												"{{baseUrl}}"
-											],
-											"path": [
-												"admin",
-												"healthcheck"
-											]
-										}
-									},
-									"status": "OK",
-									"code": 200,
-									"_postman_previewlanguage": "json",
-									"header": [
-										{
-											"key": "Content-Type",
-											"value": "application/json"
-										}
-									],
-									"cookie": [],
-									"body": "{\n  \"status\": \"<string>\",\n  \"dbconnection\": \"<string>\"\n}"
-								}
-							]
-						}
-					]
+				  "key": "Content-Type",
+				  "value": "application/x-www-form-urlencoded"
 				},
 				{
-					"name": "resetstations",
-					"item": [
-						{
-							"name": "Reset all toll stations",
-							"request": {
-								"auth": {
-									"type": "apikey",
-									"apikey": [
-										{
-											"key": "key",
-											"value": "X-OBSERVATORY-AUTH",
-											"type": "string"
-										},
-										{
-											"key": "value",
-											"value": "{{apiKey}}",
-											"type": "string"
-										},
-										{
-											"key": "in",
-											"value": "header",
-											"type": "string"
-										}
-									]
-								},
-								"method": "POST",
-								"header": [
-									{
-										"key": "Accept",
-										"value": "application/json"
-									}
-								],
-								"url": {
-									"raw": "{{baseUrl}}/admin/resetstations",
-									"host": [
-										"{{baseUrl}}"
-									],
-									"path": [
-										"admin",
-										"resetstations"
-									]
-								}
-							},
-							"response": [
-								{
-									"name": "Stations reset successfully",
-									"originalRequest": {
-										"method": "POST",
-										"header": [
-											{
-												"key": "Accept",
-												"value": "application/json"
-											},
-											{
-												"key": "X-OBSERVATORY-AUTH",
-												"value": "<API Key>",
-												"description": "Added as a part of security scheme: apikey"
-											}
-										],
-										"url": {
-											"raw": "{{baseUrl}}/admin/resetstations",
-											"host": [
-												"{{baseUrl}}"
-											],
-											"path": [
-												"admin",
-												"resetstations"
-											]
-										}
-									},
-									"status": "OK",
-									"code": 200,
-									"_postman_previewlanguage": "json",
-									"header": [
-										{
-											"key": "Content-Type",
-											"value": "application/json"
-										}
-									],
-									"cookie": [],
-									"body": "{\n  \"status\": \"<string>\"\n}"
-								}
-							]
-						}
-					]
+				  "key": "Accept",
+				  "value": "application/json"
+				}
+			  ],
+			  "body": {
+				"mode": "urlencoded",
+				"urlencoded": [
+				  {
+					"key": "username",
+					"value": "<string>",
+					"description": "(Required)"
+				  },
+				  {
+					"key": "password",
+					"value": "<string>",
+					"description": "(Required)"
+				  }
+				]
+			  },
+			  "url": {
+				"raw": "{{baseUrl}}/login",
+				"host": [
+				  "{{baseUrl}}"
+				],
+				"path": [
+				  "login"
+				]
+			  }
+			},
+			"response": [
+			  {
+				"name": "Successful login",
+				"status": "OK",
+				"code": 200,
+				"body": "{\n  \"token\": \"eyJhbGciOiJIUzI1...\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Bad request",
+				"status": "Bad Request",
+				"code": 400,
+				"body": "{\n  \"message\": \"Missing or invalid parameters\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Unauthorized",
+				"status": "Unauthorized",
+				"code": 401,
+				"body": "{\n  \"message\": \"Invalid credentials\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Internal server error",
+				"status": "Internal Server Error",
+				"code": 500,
+				"body": "{\n  \"message\": \"Internal server error\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  }
+			]
+		  }
+		]
+	  },
+	  {
+		"name": "logout",
+		"item": [
+		  {
+			"name": "User logout",
+			"request": {
+			  "method": "POST",
+			  "header": [
+				{
+				  "key": "Accept",
+				  "value": "application/json"
 				},
 				{
-					"name": "resetpasses",
-					"item": [
-						{
-							"name": "Reset all passes",
-							"request": {
-								"auth": {
-									"type": "apikey",
-									"apikey": [
-										{
-											"key": "key",
-											"value": "X-OBSERVATORY-AUTH",
-											"type": "string"
-										},
-										{
-											"key": "value",
-											"value": "{{apiKey}}",
-											"type": "string"
-										},
-										{
-											"key": "in",
-											"value": "header",
-											"type": "string"
-										}
-									]
-								},
-								"method": "POST",
-								"header": [
-									{
-										"key": "Accept",
-										"value": "application/json"
-									}
-								],
-								"url": {
-									"raw": "{{baseUrl}}/admin/resetpasses",
-									"host": [
-										"{{baseUrl}}"
-									],
-									"path": [
-										"admin",
-										"resetpasses"
-									]
-								}
-							},
-							"response": [
-								{
-									"name": "Passes reset successfully",
-									"originalRequest": {
-										"method": "POST",
-										"header": [
-											{
-												"key": "Accept",
-												"value": "application/json"
-											},
-											{
-												"key": "X-OBSERVATORY-AUTH",
-												"value": "<API Key>",
-												"description": "Added as a part of security scheme: apikey"
-											}
-										],
-										"url": {
-											"raw": "{{baseUrl}}/admin/resetpasses",
-											"host": [
-												"{{baseUrl}}"
-											],
-											"path": [
-												"admin",
-												"resetpasses"
-											]
-										}
-									},
-									"status": "OK",
-									"code": 200,
-									"_postman_previewlanguage": "json",
-									"header": [
-										{
-											"key": "Content-Type",
-											"value": "application/json"
-										}
-									],
-									"cookie": [],
-									"body": "{\n  \"status\": \"<string>\"\n}"
-								}
-							]
-						}
-					]
+				  "key": "Authorization",
+				  "value": "Bearer {{token}}"
+				}
+			  ],
+			  "url": {
+				"raw": "{{baseUrl}}/logout",
+				"host": [
+				  "{{baseUrl}}"
+				],
+				"path": [
+				  "logout"
+				]
+			  }
+			},
+			"response": [
+			  {
+				"name": "Successful logout",
+				"status": "OK",
+				"code": 200,
+				"body": "",
+				"header": []
+			  },
+			  {
+				"name": "Bad request",
+				"status": "Bad Request",
+				"code": 400,
+				"body": "{\n  \"message\": \"Missing token\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Unauthorized",
+				"status": "Unauthorized",
+				"code": 401,
+				"body": "{\n  \"message\": \"Invalid or expired token\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Internal server error",
+				"status": "Internal Server Error",
+				"code": 500,
+				"body": "{\n  \"message\": \"Internal server error\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  }
+			]
+		  }
+		]
+	  },
+	  {
+		"name": "admin",
+		"item": [
+		  {
+			"name": "healthcheck",
+			"request": {
+			  "method": "GET",
+			  "header": [
+				{
+				  "key": "Accept",
+				  "value": "application/json"
 				},
 				{
-					"name": "addpasses",
-					"item": [
-						{
-							"name": "Add new passes from CSV file",
-							"request": {
-								"auth": {
-									"type": "apikey",
-									"apikey": [
-										{
-											"key": "key",
-											"value": "X-OBSERVATORY-AUTH",
-											"type": "string"
-										},
-										{
-											"key": "value",
-											"value": "{{apiKey}}",
-											"type": "string"
-										},
-										{
-											"key": "in",
-											"value": "header",
-											"type": "string"
-										}
-									]
-								},
-								"method": "POST",
-								"header": [
-									{
-										"key": "Content-Type",
-										"value": "multipart/form-data"
-									},
-									{
-										"key": "Accept",
-										"value": "application/json"
-									}
-								],
-								"body": {
-									"mode": "formdata",
-									"formdata": [
-										{
-											"key": "file",
-											"type": "file",
-											"src": []
-										}
-									]
-								},
-								"url": {
-									"raw": "{{baseUrl}}/admin/addpasses",
-									"host": [
-										"{{baseUrl}}"
-									],
-									"path": [
-										"admin",
-										"addpasses"
-									]
-								}
-							},
-							"response": [
-								{
-									"name": "Passes added successfully",
-									"originalRequest": {
-										"method": "POST",
-										"header": [
-											{
-												"key": "Content-Type",
-												"value": "multipart/form-data"
-											},
-											{
-												"key": "Accept",
-												"value": "application/json"
-											},
-											{
-												"key": "X-OBSERVATORY-AUTH",
-												"value": "<API Key>",
-												"description": "Added as a part of security scheme: apikey"
-											}
-										],
-										"body": {
-											"mode": "formdata",
-											"formdata": [
-												{
-													"key": "file",
-													"type": "file",
-													"src": []
-												}
-											]
-										},
-										"url": {
-											"raw": "{{baseUrl}}/admin/addpasses",
-											"host": [
-												"{{baseUrl}}"
-											],
-											"path": [
-												"admin",
-												"addpasses"
-											]
-										}
-									},
-									"status": "OK",
-									"code": 200,
-									"_postman_previewlanguage": "json",
-									"header": [
-										{
-											"key": "Content-Type",
-											"value": "application/json"
-										}
-									],
-									"cookie": [],
-									"body": "{\n  \"status\": \"<string>\"\n}"
-								}
-							]
-						}
-					]
+				  "key": "Authorization",
+				  "value": "Bearer {{token}}"
 				}
+			  ],
+			  "url": {
+				"raw": "{{baseUrl}}/admin/healthcheck",
+				"host": [
+				  "{{baseUrl}}"
+				],
+				"path": [
+				  "admin",
+				  "healthcheck"
+				]
+			  }
+			},
+			"response": [
+			  {
+				"name": "Healthcheck successful",
+				"status": "OK",
+				"code": 200,
+				"body": "{\n  \"status\": \"OK\",\n  \"dbconnection\": \"Connected\",\n  \"n_stations\": 10,\n  \"n_tags\": 20,\n  \"n_passes\": 30\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Unauthorized",
+				"status": "Unauthorized",
+				"code": 401,
+				"body": "{\n  \"message\": \"Invalid or missing token\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Internal server error",
+				"status": "Internal Server Error",
+				"code": 500,
+				"body": "{\n  \"message\": \"Internal server error\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  }
 			]
-		},
-		{
-			"name": "tollStationPasses",
-			"item": [
+		  },
+		  {
+			"name": "resetstations",
+			"request": {
+			  "method": "POST",
+			  "header": [
 				{
-					"name": "{tollStationID}",
-					"item": [
-						{
-							"name": "{date_from}",
-							"item": [
-								{
-									"name": "{date_to}",
-									"item": [
-										{
-											"name": "Get passes for a specific toll station",
-											"request": {
-												"auth": {
-													"type": "apikey",
-													"apikey": [
-														{
-															"key": "key",
-															"value": "X-OBSERVATORY-AUTH",
-															"type": "string"
-														},
-														{
-															"key": "value",
-															"value": "{{apiKey}}",
-															"type": "string"
-														},
-														{
-															"key": "in",
-															"value": "header",
-															"type": "string"
-														}
-													]
-												},
-												"method": "GET",
-												"header": [
-													{
-														"key": "Accept",
-														"value": "application/json"
-													}
-												],
-												"url": {
-													"raw": "{{baseUrl}}/tollStationPasses/:tollStationID/:date_from/:date_to?format=json",
-													"host": [
-														"{{baseUrl}}"
-													],
-													"path": [
-														"tollStationPasses",
-														":tollStationID",
-														":date_from",
-														":date_to"
-													],
-													"query": [
-														{
-															"key": "format",
-															"value": "json"
-														}
-													],
-													"variable": [
-														{
-															"key": "tollStationID",
-															"value": "<string>",
-															"description": "(Required) "
-														},
-														{
-															"key": "date_from",
-															"value": "<date>",
-															"description": "(Required) "
-														},
-														{
-															"key": "date_to",
-															"value": "<date>",
-															"description": "(Required) "
-														}
-													]
-												}
-											},
-											"response": [
-												{
-													"name": "List of passes",
-													"originalRequest": {
-														"method": "GET",
-														"header": [
-															{
-																"key": "Accept",
-																"value": "application/json"
-															},
-															{
-																"key": "X-OBSERVATORY-AUTH",
-																"value": "<API Key>",
-																"description": "Added as a part of security scheme: apikey"
-															}
-														],
-														"url": {
-															"raw": "{{baseUrl}}/tollStationPasses/:tollStationID/:date_from/:date_to?format=json",
-															"host": [
-																"{{baseUrl}}"
-															],
-															"path": [
-																"tollStationPasses",
-																":tollStationID",
-																":date_from",
-																":date_to"
-															],
-															"query": [
-																{
-																	"key": "format",
-																	"value": "json"
-																}
-															],
-															"variable": [
-																{
-																	"key": "tollStationID"
-																},
-																{
-																	"key": "date_from"
-																},
-																{
-																	"key": "date_to"
-																}
-															]
-														}
-													},
-													"status": "OK",
-													"code": 200,
-													"_postman_previewlanguage": "json",
-													"header": [
-														{
-															"key": "Content-Type",
-															"value": "application/json"
-														}
-													],
-													"cookie": [],
-													"body": "{\n  \"tollStationID\": \"<string>\",\n  \"requestTimestamp\": \"<dateTime>\",\n  \"periodFrom\": \"<date>\",\n  \"periodTo\": \"<date>\",\n  \"passList\": [\n    {\n      \"passIndex\": \"<integer>\",\n      \"passID\": \"<string>\",\n      \"timestamp\": \"<dateTime>\",\n      \"vehicleID\": \"<string>\",\n      \"tagProvider\": \"<string>\",\n      \"passType\": \"<string>\",\n      \"passCharge\": \"<number>\"\n    },\n    {\n      \"passIndex\": \"<integer>\",\n      \"passID\": \"<string>\",\n      \"timestamp\": \"<dateTime>\",\n      \"vehicleID\": \"<string>\",\n      \"tagProvider\": \"<string>\",\n      \"passType\": \"<string>\",\n      \"passCharge\": \"<number>\"\n    }\n  ]\n}"
-												}
-											]
-										}
-									]
-								}
-							]
-						}
-					]
-				}
-			]
-		},
-		{
-			"name": "passAnalysis",
-			"item": [
+				  "key": "Accept",
+				  "value": "application/json"
+				},
 				{
-					"name": "{stationOpID}",
-					"item": [
-						{
-							"name": "{tagOpID}",
-							"item": [
-								{
-									"name": "{date_from}",
-									"item": [
-										{
-											"name": "{date_to}",
-											"item": [
-												{
-													"name": "Analyze passes between operators",
-													"request": {
-														"auth": {
-															"type": "apikey",
-															"apikey": [
-																{
-																	"key": "key",
-																	"value": "X-OBSERVATORY-AUTH",
-																	"type": "string"
-																},
-																{
-																	"key": "value",
-																	"value": "{{apiKey}}",
-																	"type": "string"
-																},
-																{
-																	"key": "in",
-																	"value": "header",
-																	"type": "string"
-																}
-															]
-														},
-														"method": "GET",
-														"header": [
-															{
-																"key": "Accept",
-																"value": "application/json"
-															}
-														],
-														"url": {
-															"raw": "{{baseUrl}}/passAnalysis/:stationOpID/:tagOpID/:date_from/:date_to?format=json",
-															"host": [
-																"{{baseUrl}}"
-															],
-															"path": [
-																"passAnalysis",
-																":stationOpID",
-																":tagOpID",
-																":date_from",
-																":date_to"
-															],
-															"query": [
-																{
-																	"key": "format",
-																	"value": "json"
-																}
-															],
-															"variable": [
-																{
-																	"key": "stationOpID",
-																	"value": "<string>",
-																	"description": "(Required) "
-																},
-																{
-																	"key": "tagOpID",
-																	"value": "<string>",
-																	"description": "(Required) "
-																},
-																{
-																	"key": "date_from",
-																	"value": "<date>",
-																	"description": "(Required) "
-																},
-																{
-																	"key": "date_to",
-																	"value": "<date>",
-																	"description": "(Required) "
-																}
-															]
-														}
-													},
-													"response": [
-														{
-															"name": "Pass analysis results",
-															"originalRequest": {
-																"method": "GET",
-																"header": [
-																	{
-																		"key": "Accept",
-																		"value": "application/json"
-																	},
-																	{
-																		"key": "X-OBSERVATORY-AUTH",
-																		"value": "<API Key>",
-																		"description": "Added as a part of security scheme: apikey"
-																	}
-																],
-																"url": {
-																	"raw": "{{baseUrl}}/passAnalysis/:stationOpID/:tagOpID/:date_from/:date_to?format=json",
-																	"host": [
-																		"{{baseUrl}}"
-																	],
-																	"path": [
-																		"passAnalysis",
-																		":stationOpID",
-																		":tagOpID",
-																		":date_from",
-																		":date_to"
-																	],
-																	"query": [
-																		{
-																			"key": "format",
-																			"value": "json"
-																		}
-																	],
-																	"variable": [
-																		{
-																			"key": "stationOpID"
-																		},
-																		{
-																			"key": "tagOpID"
-																		},
-																		{
-																			"key": "date_from"
-																		},
-																		{
-																			"key": "date_to"
-																		}
-																	]
-																}
-															},
-															"status": "OK",
-															"code": 200,
-															"_postman_previewlanguage": "json",
-															"header": [
-																{
-																	"key": "Content-Type",
-																	"value": "application/json"
-																}
-															],
-															"cookie": [],
-															"body": "{}"
-														}
-													]
-												}
-											]
-										}
-									]
-								}
-							]
-						}
-					]
+				  "key": "Authorization",
+				  "value": "Bearer {{token}}"
 				}
+			  ],
+			  "url": {
+				"raw": "{{baseUrl}}/admin/resetstations",
+				"host": [
+				  "{{baseUrl}}"
+				],
+				"path": [
+				  "admin",
+				  "resetstations"
+				]
+			  }
+			},
+			"response": [
+			  {
+				"name": "Stations reset successfully",
+				"status": "OK",
+				"code": 200,
+				"body": "{\n  \"status\": \"Stations reset successfully\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Unauthorized",
+				"status": "Unauthorized",
+				"code": 401,
+				"body": "{\n  \"message\": \"Invalid or missing token\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Internal server error",
+				"status": "Internal Server Error",
+				"code": 500,
+				"body": "{\n  \"message\": \"Internal server error\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  }
 			]
-		},
-		{
-			"name": "passesCost",
-			"item": [
+		  },
+		  {
+			"name": "resetpasses",
+			"request": {
+			  "method": "POST",
+			  "header": [
 				{
-					"name": "{tollOpID}",
-					"item": [
-						{
-							"name": "{tagOpID}",
-							"item": [
-								{
-									"name": "{date_from}",
-									"item": [
-										{
-											"name": "{date_to}",
-											"item": [
-												{
-													"name": "Get cost of passes between operators",
-													"request": {
-														"auth": {
-															"type": "apikey",
-															"apikey": [
-																{
-																	"key": "key",
-																	"value": "X-OBSERVATORY-AUTH",
-																	"type": "string"
-																},
-																{
-																	"key": "value",
-																	"value": "{{apiKey}}",
-																	"type": "string"
-																},
-																{
-																	"key": "in",
-																	"value": "header",
-																	"type": "string"
-																}
-															]
-														},
-														"method": "GET",
-														"header": [
-															{
-																"key": "Accept",
-																"value": "application/json"
-															}
-														],
-														"url": {
-															"raw": "{{baseUrl}}/passesCost/:tollOpID/:tagOpID/:date_from/:date_to?format=json",
-															"host": [
-																"{{baseUrl}}"
-															],
-															"path": [
-																"passesCost",
-																":tollOpID",
-																":tagOpID",
-																":date_from",
-																":date_to"
-															],
-															"query": [
-																{
-																	"key": "format",
-																	"value": "json"
-																}
-															],
-															"variable": [
-																{
-																	"key": "tollOpID",
-																	"value": "<string>",
-																	"description": "(Required) "
-																},
-																{
-																	"key": "tagOpID",
-																	"value": "<string>",
-																	"description": "(Required) "
-																},
-																{
-																	"key": "date_from",
-																	"value": "<date>",
-																	"description": "(Required) "
-																},
-																{
-																	"key": "date_to",
-																	"value": "<date>",
-																	"description": "(Required) "
-																}
-															]
-														}
-													},
-													"response": [
-														{
-															"name": "Passes cost information",
-															"originalRequest": {
-																"method": "GET",
-																"header": [
-																	{
-																		"key": "Accept",
-																		"value": "application/json"
-																	},
-																	{
-																		"key": "X-OBSERVATORY-AUTH",
-																		"value": "<API Key>",
-																		"description": "Added as a part of security scheme: apikey"
-																	}
-																],
-																"url": {
-																	"raw": "{{baseUrl}}/passesCost/:tollOpID/:tagOpID/:date_from/:date_to?format=json",
-																	"host": [
-																		"{{baseUrl}}"
-																	],
-																	"path": [
-																		"passesCost",
-																		":tollOpID",
-																		":tagOpID",
-																		":date_from",
-																		":date_to"
-																	],
-																	"query": [
-																		{
-																			"key": "format",
-																			"value": "json"
-																		}
-																	],
-																	"variable": [
-																		{
-																			"key": "tollOpID"
-																		},
-																		{
-																			"key": "tagOpID"
-																		},
-																		{
-																			"key": "date_from"
-																		},
-																		{
-																			"key": "date_to"
-																		}
-																	]
-																}
-															},
-															"status": "OK",
-															"code": 200,
-															"_postman_previewlanguage": "json",
-															"header": [
-																{
-																	"key": "Content-Type",
-																	"value": "application/json"
-																}
-															],
-															"cookie": [],
-															"body": "{}"
-														}
-													]
-												}
-											]
-										}
-									]
-								}
-							]
-						}
-					]
-				}
-			]
-		},
-		{
-			"name": "chargesBy",
-			"item": [
+				  "key": "Accept",
+				  "value": "application/json"
+				},
 				{
-					"name": "{tollOpID}",
-					"item": [
-						{
-							"name": "{date_from}",
-							"item": [
-								{
-									"name": "{date_to}",
-									"item": [
-										{
-											"name": "Get charges by operator",
-											"request": {
-												"auth": {
-													"type": "apikey",
-													"apikey": [
-														{
-															"key": "key",
-															"value": "X-OBSERVATORY-AUTH",
-															"type": "string"
-														},
-														{
-															"key": "value",
-															"value": "{{apiKey}}",
-															"type": "string"
-														},
-														{
-															"key": "in",
-															"value": "header",
-															"type": "string"
-														}
-													]
-												},
-												"method": "GET",
-												"header": [
-													{
-														"key": "Accept",
-														"value": "application/json"
-													}
-												],
-												"url": {
-													"raw": "{{baseUrl}}/chargesBy/:tollOpID/:date_from/:date_to?format=json",
-													"host": [
-														"{{baseUrl}}"
-													],
-													"path": [
-														"chargesBy",
-														":tollOpID",
-														":date_from",
-														":date_to"
-													],
-													"query": [
-														{
-															"key": "format",
-															"value": "json"
-														}
-													],
-													"variable": [
-														{
-															"key": "tollOpID",
-															"value": "<string>",
-															"description": "(Required) "
-														},
-														{
-															"key": "date_from",
-															"value": "<date>",
-															"description": "(Required) "
-														},
-														{
-															"key": "date_to",
-															"value": "<date>",
-															"description": "(Required) "
-														}
-													]
-												}
-											},
-											"response": [
-												{
-													"name": "Charges information",
-													"originalRequest": {
-														"method": "GET",
-														"header": [
-															{
-																"key": "Accept",
-																"value": "application/json"
-															},
-															{
-																"key": "X-OBSERVATORY-AUTH",
-																"value": "<API Key>",
-																"description": "Added as a part of security scheme: apikey"
-															}
-														],
-														"url": {
-															"raw": "{{baseUrl}}/chargesBy/:tollOpID/:date_from/:date_to?format=json",
-															"host": [
-																"{{baseUrl}}"
-															],
-															"path": [
-																"chargesBy",
-																":tollOpID",
-																":date_from",
-																":date_to"
-															],
-															"query": [
-																{
-																	"key": "format",
-																	"value": "json"
-																}
-															],
-															"variable": [
-																{
-																	"key": "tollOpID"
-																},
-																{
-																	"key": "date_from"
-																},
-																{
-																	"key": "date_to"
-																}
-															]
-														}
-													},
-													"status": "OK",
-													"code": 200,
-													"_postman_previewlanguage": "json",
-													"header": [
-														{
-															"key": "Content-Type",
-															"value": "application/json"
-														}
-													],
-													"cookie": [],
-													"body": "{}"
-												}
-											]
-										}
-									]
-								}
-							]
-						}
-					]
+				  "key": "Authorization",
+				  "value": "Bearer {{token}}"
 				}
+			  ],
+			  "url": {
+				"raw": "{{baseUrl}}/admin/resetpasses",
+				"host": [
+				  "{{baseUrl}}"
+				],
+				"path": [
+				  "admin",
+				  "resetpasses"
+				]
+			  }
+			},
+			"response": [
+			  {
+				"name": "Passes reset successfully",
+				"status": "OK",
+				"code": 200,
+				"body": "{\n  \"status\": \"Passes reset successfully\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Unauthorized",
+				"status": "Unauthorized",
+				"code": 401,
+				"body": "{\n  \"message\": \"Invalid or missing token\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Internal server error",
+				"status": "Internal Server Error",
+				"code": 500,
+				"body": "{\n  \"message\": \"Internal server error\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  }
 			]
-		},
-		{
-			"name": "owedBy",
-			"item": [
+		  },
+		  {
+			"name": "addpasses",
+			"request": {
+			  "method": "POST",
+			  "header": [
 				{
-					"name": "{tagOpID}",
-					"item": [
-						{
-							"name": "{date_from}",
-							"item": [
-								{
-									"name": "{date_to}",
-									"item": [
-										{
-											"name": "Get amounts owed by tag operator",
-											"request": {
-												"auth": {
-													"type": "apikey",
-													"apikey": [
-														{
-															"key": "key",
-															"value": "X-OBSERVATORY-AUTH",
-															"type": "string"
-														},
-														{
-															"key": "value",
-															"value": "{{apiKey}}",
-															"type": "string"
-														},
-														{
-															"key": "in",
-															"value": "header",
-															"type": "string"
-														}
-													]
-												},
-												"method": "GET",
-												"header": [
-													{
-														"key": "Accept",
-														"value": "application/json"
-													}
-												],
-												"url": {
-													"raw": "{{baseUrl}}/owedBy/:tagOpID/:date_from/:date_to?format=json",
-													"host": [
-														"{{baseUrl}}"
-													],
-													"path": [
-														"owedBy",
-														":tagOpID",
-														":date_from",
-														":date_to"
-													],
-													"query": [
-														{
-															"key": "format",
-															"value": "json"
-														}
-													],
-													"variable": [
-														{
-															"key": "tagOpID",
-															"value": "<string>",
-															"description": "(Required) "
-														},
-														{
-															"key": "date_from",
-															"value": "<date>",
-															"description": "(Required) "
-														},
-														{
-															"key": "date_to",
-															"value": "<date>",
-															"description": "(Required) "
-														}
-													]
-												}
-											},
-											"response": [
-												{
-													"name": "Amounts owed information",
-													"originalRequest": {
-														"method": "GET",
-														"header": [
-															{
-																"key": "Accept",
-																"value": "application/json"
-															},
-															{
-																"key": "X-OBSERVATORY-AUTH",
-																"value": "<API Key>",
-																"description": "Added as a part of security scheme: apikey"
-															}
-														],
-														"url": {
-															"raw": "{{baseUrl}}/owedBy/:tagOpID/:date_from/:date_to?format=json",
-															"host": [
-																"{{baseUrl}}"
-															],
-															"path": [
-																"owedBy",
-																":tagOpID",
-																":date_from",
-																":date_to"
-															],
-															"query": [
-																{
-																	"key": "format",
-																	"value": "json"
-																}
-															],
-															"variable": [
-																{
-																	"key": "tagOpID"
-																},
-																{
-																	"key": "date_from"
-																},
-																{
-																	"key": "date_to"
-																}
-															]
-														}
-													},
-													"status": "OK",
-													"code": 200,
-													"_postman_previewlanguage": "json",
-													"header": [
-														{
-															"key": "Content-Type",
-															"value": "application/json"
-														}
-													],
-													"cookie": [],
-													"body": "{}"
-												}
-											]
-										}
-									]
-								}
-							]
-						}
-					]
-				}
-			]
-		},
-		{
-			"name": "settleDebts",
-			"item": [
+				  "key": "Content-Type",
+				  "value": "multipart/form-data"
+				},
 				{
-					"name": "{TagOpID}",
-					"item": [
-						{
-							"name": "{tollOpID}",
-							"item": [
-								{
-									"name": "{date_from}",
-									"item": [
-										{
-											"name": "{date_to}",
-											"item": [
-												{
-													"name": "Settle debts between operators",
-													"request": {
-														"auth": {
-															"type": "apikey",
-															"apikey": [
-																{
-																	"key": "key",
-																	"value": "X-OBSERVATORY-AUTH",
-																	"type": "string"
-																},
-																{
-																	"key": "value",
-																	"value": "{{apiKey}}",
-																	"type": "string"
-																},
-																{
-																	"key": "in",
-																	"value": "header",
-																	"type": "string"
-																}
-															]
-														},
-														"method": "POST",
-														"header": [
-															{
-																"key": "Accept",
-																"value": "application/json"
-															}
-														],
-														"url": {
-															"raw": "{{baseUrl}}/settleDebts/:TagOpID/:tollOpID/:date_from/:date_to?format=json",
-															"host": [
-																"{{baseUrl}}"
-															],
-															"path": [
-																"settleDebts",
-																":TagOpID",
-																":tollOpID",
-																":date_from",
-																":date_to"
-															],
-															"query": [
-																{
-																	"key": "format",
-																	"value": "json"
-																}
-															],
-															"variable": [
-																{
-																	"key": "TagOpID",
-																	"value": "<string>",
-																	"description": "(Required) "
-																},
-																{
-																	"key": "tollOpID",
-																	"value": "<string>",
-																	"description": "(Required) "
-																},
-																{
-																	"key": "date_from",
-																	"value": "<date>",
-																	"description": "(Required) "
-																},
-																{
-																	"key": "date_to",
-																	"value": "<date>",
-																	"description": "(Required) "
-																}
-															]
-														}
-													},
-													"response": [
-														{
-															"name": "Debts settled successfully",
-															"originalRequest": {
-																"method": "POST",
-																"header": [
-																	{
-																		"key": "Accept",
-																		"value": "application/json"
-																	},
-																	{
-																		"key": "X-OBSERVATORY-AUTH",
-																		"value": "<API Key>",
-																		"description": "Added as a part of security scheme: apikey"
-																	}
-																],
-																"url": {
-																	"raw": "{{baseUrl}}/settleDebts/:TagOpID/:tollOpID/:date_from/:date_to?format=json",
-																	"host": [
-																		"{{baseUrl}}"
-																	],
-																	"path": [
-																		"settleDebts",
-																		":TagOpID",
-																		":tollOpID",
-																		":date_from",
-																		":date_to"
-																	],
-																	"query": [
-																		{
-																			"key": "format",
-																			"value": "json"
-																		}
-																	],
-																	"variable": [
-																		{
-																			"key": "TagOpID"
-																		},
-																		{
-																			"key": "tollOpID"
-																		},
-																		{
-																			"key": "date_from"
-																		},
-																		{
-																			"key": "date_to"
-																		}
-																	]
-																}
-															},
-															"status": "OK",
-															"code": 200,
-															"_postman_previewlanguage": "json",
-															"header": [
-																{
-																	"key": "Content-Type",
-																	"value": "application/json"
-																}
-															],
-															"cookie": [],
-															"body": "{}"
-														},
-														{
-															"name": "No content to settle",
-															"originalRequest": {
-																"method": "POST",
-																"header": [
-																	{
-																		"key": "X-OBSERVATORY-AUTH",
-																		"value": "<API Key>",
-																		"description": "Added as a part of security scheme: apikey"
-																	}
-																],
-																"url": {
-																	"raw": "{{baseUrl}}/settleDebts/:TagOpID/:tollOpID/:date_from/:date_to?format=json",
-																	"host": [
-																		"{{baseUrl}}"
-																	],
-																	"path": [
-																		"settleDebts",
-																		":TagOpID",
-																		":tollOpID",
-																		":date_from",
-																		":date_to"
-																	],
-																	"query": [
-																		{
-																			"key": "format",
-																			"value": "json"
-																		}
-																	],
-																	"variable": [
-																		{
-																			"key": "TagOpID"
-																		},
-																		{
-																			"key": "tollOpID"
-																		},
-																		{
-																			"key": "date_from"
-																		},
-																		{
-																			"key": "date_to"
-																		}
-																	]
-																}
-															},
-															"status": "No Content",
-															"code": 204,
-															"_postman_previewlanguage": "text",
-															"header": [],
-															"cookie": [],
-															"body": ""
-														}
-													]
-												}
-											]
-										}
-									]
-								}
-							]
-						}
-					]
-				}
-			]
-		},
-		{
-			"name": "operatorPassSummary",
-			"item": [
+				  "key": "Accept",
+				  "value": "application/json"
+				},
 				{
-					"name": "{OpID}",
-					"item": [
-						{
-							"name": "{date_from}",
-							"item": [
-								{
-									"name": "{date_to}",
-									"item": [
-										{
-											"name": "Get operator pass summary",
-											"request": {
-												"auth": {
-													"type": "apikey",
-													"apikey": [
-														{
-															"key": "key",
-															"value": "X-OBSERVATORY-AUTH",
-															"type": "string"
-														},
-														{
-															"key": "value",
-															"value": "{{apiKey}}",
-															"type": "string"
-														},
-														{
-															"key": "in",
-															"value": "header",
-															"type": "string"
-														}
-													]
-												},
-												"method": "GET",
-												"header": [
-													{
-														"key": "Accept",
-														"value": "application/json"
-													}
-												],
-												"url": {
-													"raw": "{{baseUrl}}/operatorPassSummary/:OpID/:date_from/:date_to?format=json",
-													"host": [
-														"{{baseUrl}}"
-													],
-													"path": [
-														"operatorPassSummary",
-														":OpID",
-														":date_from",
-														":date_to"
-													],
-													"query": [
-														{
-															"key": "format",
-															"value": "json"
-														}
-													],
-													"variable": [
-														{
-															"key": "OpID",
-															"value": "<string>",
-															"description": "(Required) "
-														},
-														{
-															"key": "date_from",
-															"value": "<date>",
-															"description": "(Required) "
-														},
-														{
-															"key": "date_to",
-															"value": "<date>",
-															"description": "(Required) "
-														}
-													]
-												}
-											},
-											"response": [
-												{
-													"name": "Operator pass summary",
-													"originalRequest": {
-														"method": "GET",
-														"header": [
-															{
-																"key": "Accept",
-																"value": "application/json"
-															},
-															{
-																"key": "X-OBSERVATORY-AUTH",
-																"value": "<API Key>",
-																"description": "Added as a part of security scheme: apikey"
-															}
-														],
-														"url": {
-															"raw": "{{baseUrl}}/operatorPassSummary/:OpID/:date_from/:date_to?format=json",
-															"host": [
-																"{{baseUrl}}"
-															],
-															"path": [
-																"operatorPassSummary",
-																":OpID",
-																":date_from",
-																":date_to"
-															],
-															"query": [
-																{
-																	"key": "format",
-																	"value": "json"
-																}
-															],
-															"variable": [
-																{
-																	"key": "OpID"
-																},
-																{
-																	"key": "date_from"
-																},
-																{
-																	"key": "date_to"
-																}
-															]
-														}
-													},
-													"status": "OK",
-													"code": 200,
-													"_postman_previewlanguage": "json",
-													"header": [
-														{
-															"key": "Content-Type",
-															"value": "application/json"
-														}
-													],
-													"cookie": [],
-													"body": "{}"
-												}
-											]
-										}
-									]
-								}
-							]
-						}
-					]
+				  "key": "Authorization",
+				  "value": "Bearer {{token}}"
 				}
+			  ],
+			  "body": {
+				"mode": "formdata",
+				"formdata": [
+				  {
+					"key": "file",
+					"type": "file",
+					"src": []
+				  }
+				]
+			  },
+			  "url": {
+				"raw": "{{baseUrl}}/admin/addpasses",
+				"host": [
+				  "{{baseUrl}}"
+				],
+				"path": [
+				  "admin",
+				  "addpasses"
+				]
+			  }
+			},
+			"response": [
+			  {
+				"name": "Passes added successfully",
+				"status": "OK",
+				"code": 200,
+				"body": "{\n  \"status\": \"Passes added successfully\",\n  \"info\": \"Additional information about the operation\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Bad request",
+				"status": "Bad Request",
+				"code": 400,
+				"body": "{\n  \"message\": \"Missing or invalid file\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Unauthorized",
+				"status": "Unauthorized",
+				"code": 401,
+				"body": "{\n  \"message\": \"Invalid or missing token\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Internal server error",
+				"status": "Internal Server Error",
+				"code": 500,
+				"body": "{\n  \"message\": \"Internal server error\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  }
 			]
-		},
-		{
-			"name": "operatorID",
-			"item": [
+		  }
+		]
+	  },
+	  {
+		"name": "tollStationPasses",
+		"item": [
+		  {
+			"name": "Get passes for a specific toll station",
+			"request": {
+			  "method": "GET",
+			  "header": [
 				{
-					"name": "{username}",
-					"item": [
-						{
-							"name": "Get operator ID by username",
-							"request": {
-								"auth": {
-									"type": "apikey",
-									"apikey": [
-										{
-											"key": "key",
-											"value": "X-OBSERVATORY-AUTH",
-											"type": "string"
-										},
-										{
-											"key": "value",
-											"value": "{{apiKey}}",
-											"type": "string"
-										},
-										{
-											"key": "in",
-											"value": "header",
-											"type": "string"
-										}
-									]
-								},
-								"method": "GET",
-								"header": [
-									{
-										"key": "Accept",
-										"value": "application/json"
-									}
-								],
-								"url": {
-									"raw": "{{baseUrl}}/operatorID/:username?format=json",
-									"host": [
-										"{{baseUrl}}"
-									],
-									"path": [
-										"operatorID",
-										":username"
-									],
-									"query": [
-										{
-											"key": "format",
-											"value": "json"
-										}
-									],
-									"variable": [
-										{
-											"key": "username",
-											"value": "<string>",
-											"description": "(Required) "
-										}
-									]
-								}
-							},
-							"response": [
-								{
-									"name": "Operator ID information",
-									"originalRequest": {
-										"method": "GET",
-										"header": [
-											{
-												"key": "Accept",
-												"value": "application/json"
-											},
-											{
-												"key": "X-OBSERVATORY-AUTH",
-												"value": "<API Key>",
-												"description": "Added as a part of security scheme: apikey"
-											}
-										],
-										"url": {
-											"raw": "{{baseUrl}}/operatorID/:username?format=json",
-											"host": [
-												"{{baseUrl}}"
-											],
-											"path": [
-												"operatorID",
-												":username"
-											],
-											"query": [
-												{
-													"key": "format",
-													"value": "json"
-												}
-											],
-											"variable": [
-												{
-													"key": "username"
-												}
-											]
-										}
-									},
-									"status": "OK",
-									"code": 200,
-									"_postman_previewlanguage": "json",
-									"header": [
-										{
-											"key": "Content-Type",
-											"value": "application/json"
-										}
-									],
-									"cookie": [],
-									"body": "{\n  \"OpID\": \"<string>\"\n}"
-								}
-							]
-						}
-					]
+				  "key": "Accept",
+				  "value": "application/json"
+				},
+				{
+				  "key": "Authorization",
+				  "value": "Bearer {{token}}"
 				}
+			  ],
+			  "url": {
+				"raw": "{{baseUrl}}/tollStationPasses/:tollStationID/:date_from/:date_to?format=json",
+				"host": [
+				  "{{baseUrl}}"
+				],
+				"path": [
+				  "tollStationPasses",
+				  ":tollStationID",
+				  ":date_from",
+				  ":date_to"
+				],
+				"query": [
+				  {
+					"key": "format",
+					"value": "json"
+				  }
+				],
+				"variable": [
+				  {
+					"key": "tollStationID",
+					"value": "<string>"
+				  },
+				  {
+					"key": "date_from",
+					"value": "<YYYYMMDD>"
+				  },
+				  {
+					"key": "date_to",
+					"value": "<YYYYMMDD>"
+				  }
+				]
+			  }
+			},
+			"response": [
+			  {
+				"name": "Passes retrieved successfully",
+				"status": "OK",
+				"code": 200,
+				"body": "{\n  \"tollStationID\": \"<string>\",\n  \"requestTimestamp\": \"<dateTime>\",\n  \"periodFrom\": \"<date>\",\n  \"periodTo\": \"<date>\",\n  \"nPasses\": <integer>,\n  \"passList\": [\n    {\n      \"passIndex\": <integer>,\n      \"passID\": \"<string>\",\n      \"timestamp\": \"<dateTime>\",\n      \"tagID\": \"<string>\",\n      \"tagProvider\": \"<string>\",\n      \"passType\": \"<string>\",\n      \"passCharge\": <number>\n    }\n  ]\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "No passes found",
+				"status": "No Content",
+				"code": 204,
+				"body": "",
+				"header": []
+			  },
+			  {
+				"name": "Bad request",
+				"status": "Bad Request",
+				"code": 400,
+				"body": "{\n  \"message\": \"Invalid date format\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Unauthorized",
+				"status": "Unauthorized",
+				"code": 401,
+				"body": "{\n  \"message\": \"Invalid or missing token\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Toll station not found",
+				"status": "Not Found",
+				"code": 404,
+				"body": "{\n  \"message\": \"Toll station not found\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Internal server error",
+				"status": "Internal Server Error",
+				"code": 500,
+				"body": "{\n  \"message\": \"Internal server error\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  }
 			]
-		}
+		  }
+		]
+	  },
+	  {
+		"name": "passAnalysis",
+		"item": [
+		  {
+			"name": "Analyze passes between operators",
+			"request": {
+			  "method": "GET",
+			  "header": [
+				{
+				  "key": "Accept",
+				  "value": "application/json"
+				},
+				{
+				  "key": "Authorization",
+				  "value": "Bearer {{token}}"
+				}
+			  ],
+			  "url": {
+				"raw": "{{baseUrl}}/passAnalysis/:stationOpID/:tagOpID/:date_from/:date_to?format=json",
+				"host": [
+				  "{{baseUrl}}"
+				],
+				"path": [
+				  "passAnalysis",
+				  ":stationOpID",
+				  ":tagOpID",
+				  ":date_from",
+				  ":date_to"
+				],
+				"query": [
+				  {
+					"key": "format",
+					"value": "json"
+				  }
+				],
+				"variable": [
+				  {
+					"key": "stationOpID",
+					"value": "<string>"
+				  },
+				  {
+					"key": "tagOpID",
+					"value": "<string>"
+				  },
+				  {
+					"key": "date_from",
+					"value": "<YYYYMMDD>"
+				  },
+				  {
+					"key": "date_to",
+					"value": "<YYYYMMDD>"
+				  }
+				]
+			  }
+			},
+			"response": [
+			  {
+				"name": "Pass analysis retrieved successfully",
+				"status": "OK",
+				"code": 200,
+				"body": "{\n  \"stationOpID\": \"<string>\",\n  \"tagOpID\": \"<string>\",\n  \"requestTimestamp\": \"<dateTime>\",\n  \"periodFrom\": \"<dateTime>\",\n  \"periodTo\": \"<dateTime>\",\n  \"nPasses\": <integer>,\n  \"passList\": [\n    {\n      \"passIndex\": <integer>,\n      \"passID\": \"<string>\",\n      \"stationID\": \"<string>\",\n      \"timestamp\": \"<dateTime>\",\n      \"tagID\": \"<string>\",\n      \"passCharge\": <number>\n    }\n  ]\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "No passes found",
+				"status": "No Content",
+				"code": 204,
+				"body": "",
+				"header": []
+			  },
+			  {
+				"name": "Bad request",
+				"status": "Bad Request",
+				"code": 400,
+				"body": "{\n  \"message\": \"Invalid date format\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Unauthorized",
+				"status": "Unauthorized",
+				"code": 401,
+				"body": "{\n  \"message\": \"Invalid or missing token\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Internal server error",
+				"status": "Internal Server Error",
+				"code": 500,
+				"body": "{\n  \"message\": \"Internal server error\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  }
+			]
+		  }
+		]
+	  },
+	  {
+		"name": "passesCost",
+		"item": [
+		  {
+			"name": "Calculate pass costs",
+			"request": {
+			  "method": "GET",
+			  "header": [
+				{
+				  "key": "Accept",
+				  "value": "application/json"
+				},
+				{
+				  "key": "Authorization",
+				  "value": "Bearer {{token}}"
+				}
+			  ],
+			  "url": {
+				"raw": "{{baseUrl}}/passesCost/:tollOpID/:tagOpID/:date_from/:date_to?format=json",
+				"host": [
+				  "{{baseUrl}}"
+				],
+				"path": [
+				  "passesCost",
+				  ":tollOpID",
+				  ":tagOpID",
+				  ":date_from",
+				  ":date_to"
+				],
+				"query": [
+				  {
+					"key": "format",
+					"value": "json"
+				  }
+				],
+				"variable": [
+				  {
+					"key": "tollOpID",
+					"value": "<string>"
+				  },
+				  {
+					"key": "tagOpID",
+					"value": "<string>"
+				  },
+				  {
+					"key": "date_from",
+					"value": "<YYYYMMDD>"
+				  },
+				  {
+					"key": "date_to",
+					"value": "<YYYYMMDD>"
+				  }
+				]
+			  }
+			},
+			"response": [
+			  {
+				"name": "Pass costs calculated successfully",
+				"status": "OK",
+				"code": 200,
+				"body": "{\n  \"tollOpID\": \"<string>\",\n  \"tagOpID\": \"<string>\",\n  \"requestTimestamp\": \"<dateTime>\",\n  \"periodFrom\": \"<dateTime>\",\n  \"periodTo\": \"<dateTime>\",\n  \"nPasses\": <integer>,\n  \"passesCost\": <number>\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Bad request",
+				"status": "Bad Request",
+				"code": 400,
+				"body": "{\n  \"message\": \"Invalid date format\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Unauthorized",
+				"status": "Unauthorized",
+				"code": 401,
+				"body": "{\n  \"message\": \"Invalid or missing token\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Internal server error",
+				"status": "Internal Server Error",
+				"code": 500,
+				"body": "{\n  \"message\": \"Internal server error\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  }
+			]
+		  }
+		]
+	  },
+	  {
+		"name": "chargesBy",
+		"item": [
+		  {
+			"name": "Calculate charges by other operators",
+			"request": {
+			  "method": "GET",
+			  "header": [
+				{
+				  "key": "Accept",
+				  "value": "application/json"
+				},
+				{
+				  "key": "Authorization",
+				  "value": "Bearer {{token}}"
+				}
+			  ],
+			  "url": {
+				"raw": "{{baseUrl}}/chargesBy/:tollOpID/:date_from/:date_to?format=json",
+				"host": [
+				  "{{baseUrl}}"
+				],
+				"path": [
+				  "chargesBy",
+				  ":tollOpID",
+				  ":date_from",
+				  ":date_to"
+				],
+				"query": [
+				  {
+					"key": "format",
+					"value": "json"
+				  }
+				],
+				"variable": [
+				  {
+					"key": "tollOpID",
+					"value": "<string>"
+				  },
+				  {
+					"key": "date_from",
+					"value": "<YYYYMMDD>"
+				  },
+				  {
+					"key": "date_to",
+					"value": "<YYYYMMDD>"
+				  }
+				]
+			  }
+			},
+			"response": [
+			  {
+				"name": "Charges calculated successfully",
+				"status": "OK",
+				"code": 200,
+				"body": "{\n  \"tollOpID\": \"<string>\",\n  \"requestTimestamp\": \"<dateTime>\",\n  \"periodFrom\": \"<dateTime>\",\n  \"periodTo\": \"<dateTime>\",\n  \"vOpList\": [\n    {\n      \"visitingOpID\": \"<string>\",\n      \"nPasses\": <integer>,\n      \"passesCost\": <number>\n    }\n  ]\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "No charges found",
+				"status": "No Content",
+				"code": 204,
+				"body": "",
+				"header": []
+			  },
+			  {
+				"name": "Bad request",
+				"status": "Bad Request",
+				"code": 400,
+				"body": "{\n  \"message\": \"Invalid date format\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Unauthorized",
+				"status": "Unauthorized",
+				"code": 401,
+				"body": "{\n  \"message\": \"Invalid or missing token\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Internal server error",
+				"status": "Internal Server Error",
+				"code": 500,
+				"body": "{\n  \"message\": \"Internal server error\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  }
+			]
+		  }
+		]
+	  },
+	  {
+		"name": "owedBy",
+		"item": [
+		  {
+			"name": "Calculate amounts owed by a tag operator",
+			"request": {
+			  "method": "GET",
+			  "header": [
+				{
+				  "key": "Accept",
+				  "value": "application/json"
+				},
+				{
+				  "key": "Authorization",
+				  "value": "Bearer {{token}}"
+				}
+			  ],
+			  "url": {
+				"raw": "{{baseUrl}}/owedBy/:tagOpID/:date_from/:date_to?format=json",
+				"host": [
+				  "{{baseUrl}}"
+				],
+				"path": [
+				  "owedBy",
+				  ":tagOpID",
+				  ":date_from",
+				  ":date_to"
+				],
+				"query": [
+				  {
+					"key": "format",
+					"value": "json"
+				  }
+				],
+				"variable": [
+				  {
+					"key": "tagOpID",
+					"value": "<string>"
+				  },
+				  {
+					"key": "date_from",
+					"value": "<YYYYMMDD>"
+				  },
+				  {
+					"key": "date_to",
+					"value": "<YYYYMMDD>"
+				  }
+				]
+			  }
+			},
+			"response": [
+			  {
+				"name": "Amounts owed retrieved successfully",
+				"status": "OK",
+				"code": 200,
+				"body": "{\n  \"tagOpID\": \"<string>\",\n  \"requestTimestamp\": \"<dateTime>\",\n  \"periodFrom\": \"<dateTime>\",\n  \"periodTo\": \"<dateTime>\",\n  \"tOpList\": [\n    {\n      \"tollOpID\": \"<string>\",\n      \"passesCost\": <number>\n    }\n  ]\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "No debts found",
+				"status": "No Content",
+				"code": 204,
+				"body": "",
+				"header": []
+			  },
+			  {
+				"name": "Bad request",
+				"status": "Bad Request",
+				"code": 400,
+				"body": "{\n  \"message\": \"Invalid date format\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Unauthorized",
+				"status": "Unauthorized",
+				"code": 401,
+				"body": "{\n  \"message\": \"Invalid or missing token\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Internal server error",
+				"status": "Internal Server Error",
+				"code": 500,
+				"body": "{\n  \"message\": \"Internal server error\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  }
+			]
+		  }
+		]
+	  },
+	  {
+		"name": "settleDebts",
+		"item": [
+		  {
+			"name": "Settle debts",
+			"request": {
+			  "method": "POST",
+			  "header": [
+				{
+				  "key": "Accept",
+				  "value": "application/json"
+				},
+				{
+				  "key": "Authorization",
+				  "value": "Bearer {{token}}"
+				}
+			  ],
+			  "url": {
+				"raw": "{{baseUrl}}/settleDebts/:TagOpID/:tollOpID/:date_from/:date_to",
+				"host": [
+				  "{{baseUrl}}"
+				],
+				"path": [
+				  "settleDebts",
+				  ":TagOpID",
+				  ":tollOpID",
+				  ":date_from",
+				  ":date_to"
+				],
+				"variable": [
+				  {
+					"key": "TagOpID",
+					"value": "<string>"
+				  },
+				  {
+					"key": "tollOpID",
+					"value": "<string>"
+				  },
+				  {
+					"key": "date_from",
+					"value": "<YYYYMMDD>"
+				  },
+				  {
+					"key": "date_to",
+					"value": "<YYYYMMDD>"
+				  }
+				]
+			  }
+			},
+			"response": [
+			  {
+				"name": "Debts settled successfully",
+				"status": "OK",
+				"code": 200,
+				"body": "{\n  \"message\": \"Debts settled successfully\",\n  \"tagOpID\": \"<string>\",\n  \"tollOpID\": \"<string>\",\n  \"date_from\": \"<date>\",\n  \"date_to\": \"<date>\",\n  \"deleted_rows\": <integer>\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "No debts to settle",
+				"status": "No Content",
+				"code": 204,
+				"body": "",
+				"header": []
+			  },
+			  {
+				"name": "Bad request",
+				"status": "Bad Request",
+				"code": 400,
+				"body": "{\n  \"message\": \"Invalid date format\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Unauthorized",
+				"status": "Unauthorized",
+				"code": 401,
+				"body": "{\n  \"message\": \"Invalid or missing token\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Internal server error",
+				"status": "Internal Server Error",
+				"code": 500,
+				"body": "{\n  \"message\": \"Internal server error\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  }
+			]
+		  }
+		]
+	  },
+	  {
+		"name": "operatorPassSummary",
+		"item": [
+		  {
+			"name": "Retrieve operator pass summary",
+			"request": {
+			  "method": "GET",
+			  "header": [
+				{
+				  "key": "Accept",
+				  "value": "application/json"
+				},
+				{
+				  "key": "Authorization",
+				  "value": "Bearer {{token}}"
+				}
+			  ],
+			  "url": {
+				"raw": "{{baseUrl}}/operatorPassSummary/:OpID/:date_from/:date_to?format={{format}}",
+				"host": [
+				  "{{baseUrl}}"
+				],
+				"path": [
+				  "operatorPassSummary",
+				  ":OpID",
+				  ":date_from",
+				  ":date_to"
+				],
+				"query": [
+				  {
+					"key": "format",
+					"value": "json"
+				  }
+				],
+				"variable": [
+				  {
+					"key": "OpID",
+					"value": "<string>"
+				  },
+				  {
+					"key": "date_from",
+					"value": "<YYYYMMDD>"
+				  },
+				  {
+					"key": "date_to",
+					"value": "<YYYYMMDD>"
+				  }
+				]
+			  }
+			},
+			"response": [
+			  {
+				"name": "Pass summary retrieved successfully",
+				"status": "OK",
+				"code": 200,
+				"body": "{\n  \"requestTimestamp\": \"<dateTime>\",\n  \"operatorID\": \"<string>\",\n  \"periodFrom\": \"<date>\",\n  \"periodTo\": \"<date>\",\n  \"tollStations\": [\n    {\n      \"stationName\": \"<string>\",\n      \"lat\": <number>,\n      \"long\": <number>,\n      \"stationOperator\": \"<string>\",\n      \"Price1\": <number>,\n      \"Price2\": <number>,\n      \"Price3\": <number>,\n      \"Price4\": <number>,\n      \"nPasses\": <integer>,\n      \"totalPassCharge\": <number>\n    }\n  ]\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "No toll station passes found",
+				"status": "No Content",
+				"code": 204,
+				"body": "",
+				"header": []
+			  },
+			  {
+				"name": "Bad request",
+				"status": "Bad Request",
+				"code": 400,
+				"body": "{\n  \"message\": \"Invalid date format. Use YYYYMMDD\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Unauthorized",
+				"status": "Unauthorized",
+				"code": 401,
+				"body": "{\n  \"message\": \"Unauthorized access to this operator's data\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Operator not found",
+				"status": "Not Found",
+				"code": 404,
+				"body": "{\n  \"message\": \"Operator not found\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Internal server error",
+				"status": "Internal Server Error",
+				"code": 500,
+				"body": "{\n  \"message\": \"Unexpected error\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  }
+			]
+		  }
+		]
+	  },
+	  {
+		"name": "operatorByUsername",
+		"item": [
+		  {
+			"name": "Retrieve operator by username",
+			"request": {
+			  "method": "GET",
+			  "header": [
+				{
+				  "key": "Accept",
+				  "value": "application/json"
+				},
+				{
+				  "key": "Authorization",
+				  "value": "Bearer {{token}}"
+				}
+			  ],
+			  "url": {
+				"raw": "{{baseUrl}}/operatorByUsername/:username?format={{format}}",
+				"host": [
+				  "{{baseUrl}}"
+				],
+				"path": [
+				  "operatorByUsername",
+				  ":username"
+				],
+				"query": [
+				  {
+					"key": "format",
+					"value": "json"
+				  }
+				],
+				"variable": [
+				  {
+					"key": "username",
+					"value": "<string>"
+				  }
+				]
+			  }
+			},
+			"response": [
+			  {
+				"name": "Operator OpID retrieved successfully",
+				"status": "OK",
+				"code": 200,
+				"body": "{\n  \"OpID\": \"<string>\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Bad request",
+				"status": "Bad Request",
+				"code": 400,
+				"body": "{\n  \"message\": \"Bad request\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Unauthorized",
+				"status": "Unauthorized",
+				"code": 401,
+				"body": "{\n  \"message\": \"Unauthorized access\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Operator not found",
+				"status": "Not Found",
+				"code": 404,
+				"body": "{\n  \"message\": \"Operator not found\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  },
+			  {
+				"name": "Internal server error",
+				"status": "Internal Server Error",
+				"code": 500,
+				"body": "{\n  \"message\": \"Unexpected error\"\n}",
+				"header": [
+				  {
+					"key": "Content-Type",
+					"value": "application/json"
+				  }
+				]
+			  }
+			]
+		  }
+		]
+	  }
 	],
 	"variable": [
-		{
-			"key": "baseUrl",
-			"value": "https://localhost:9115/api"
-		}
+	  {
+		"key": "baseUrl",
+		"value": "https://localhost:9115/api"
+	  },
+	  {
+		"key": "token",
+		"value": "<Your JWT token>"
+	  },
+	  {
+		"key": "format",
+		"value": "json"
+	  }
 	]
-}
+  }
+  
