@@ -26,7 +26,8 @@ CREATE TABLE soft_eng_tolls.`operator` (
   operator_email VARCHAR(100) NOT NULL,
   PRIMARY KEY (user_id),
   FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE,
-  CONSTRAINT operator_name_uniq UNIQUE (operator_name)
+  CONSTRAINT operator_name_uniq UNIQUE (operator_name),
+  CONSTRAINT operator_id_uniq UNIQUE (operator_id)
 );
 
 -- Toll Table
@@ -85,11 +86,12 @@ CREATE TABLE soft_eng_tolls.`operator_delinquency` (
   creditor_id VARCHAR(4),
   debt DECIMAL(10, 2),
   day TIMESTAMP(6),
-  PRIMARY KEY (debtor_id, creditor_id, day)
+  PRIMARY KEY (debtor_id, creditor_id, day),
+  FOREIGN KEY (debtor_id) REFERENCES operator(operator_id) 
+    ON DELETE CASCADE,
+  FOREIGN KEY (creditor_id) REFERENCES operator(operator_id)
+    ON DELETE CASCADE
 );
-CREATE INDEX idx_operator_delinquency_day ON `operator_delinquency` (day);
-CREATE INDEX idx_operator_delinquency_debtor_id ON `operator_delinquency` (debtor_id);
-CREATE INDEX idx_operator_delinquency_creditor_id ON `operator_delinquency` (creditor_id);
 
 
 -- Tag-Operator Relationship
@@ -203,6 +205,8 @@ AFTER INSERT ON pass
 FOR EACH ROW
 BEGIN
     DECLARE creditor_operator_id VARCHAR(4);
+    DECLARE valid_debtor BOOLEAN;
+    DECLARE valid_creditor BOOLEAN;
 
     -- Get the operator_id (creditor) who owns the toll
     SELECT toll_operator_id 
@@ -210,9 +214,12 @@ BEGIN
     FROM toll 
     WHERE toll_id = NEW.toll_id;
 
-    -- If the tag operator (debtor) and toll operator (creditor) are different,
-    -- create or update the delinquency record
-    IF NEW.tag_operator_id != creditor_operator_id THEN
+    -- Verify both operators exist
+    SELECT EXISTS(SELECT 1 FROM operator WHERE operator_id = NEW.tag_operator_id) INTO valid_debtor;
+    SELECT EXISTS(SELECT 1 FROM operator WHERE operator_id = creditor_operator_id) INTO valid_creditor;
+
+    -- If both operators exist and are different, create/update delinquency record
+    IF valid_debtor AND valid_creditor AND NEW.tag_operator_id != creditor_operator_id THEN
         -- Check if there's an existing delinquency record for today
         IF EXISTS (
             SELECT 1 
