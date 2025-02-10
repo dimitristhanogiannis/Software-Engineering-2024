@@ -453,17 +453,6 @@ paths:
                     type: string
               example:
                 message: "Invalid or missing token"
-        '404':
-          description: Toll station not found.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-              example:
-                message: "Toll station not found"
         '500':
           description: Internal server error.
           content:
@@ -1102,17 +1091,6 @@ paths:
         '204':
           description: No toll station passes found.
           content: {}
-        '400':
-          description: Bad request (invalid date format).
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-              example:
-                message: "Invalid date format. Use YYYYMMDD"
         '401':
           description: Unauthorized access to this operator's data.
           content:
@@ -1203,17 +1181,6 @@ paths:
                     type: string
               example:
                 message: "Unauthorized access"
-        '404':
-          description: Operator not found.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-              example:
-                message: "Operator not found"
         '500':
           description: Internal server error.
           content:

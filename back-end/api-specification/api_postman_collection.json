@@ -558,18 +558,6 @@
 				]
 			  },
 			  {
-				"name": "Toll station not found",
-				"status": "Not Found",
-				"code": 404,
-				"body": "{\n  \"message\": \"Toll station not found\"\n}",
-				"header": [
-				  {
-					"key": "Content-Type",
-					"value": "application/json"
-				  }
-				]
-			  },
-			  {
 				"name": "Internal server error",
 				"status": "Internal Server Error",
 				"code": 500,
@@ -1232,18 +1220,6 @@
 				]
 			  },
 			  {
-				"name": "Operator not found",
-				"status": "Not Found",
-				"code": 404,
-				"body": "{\n  \"message\": \"Operator not found\"\n}",
-				"header": [
-				  {
-					"key": "Content-Type",
-					"value": "application/json"
-				  }
-				]
-			  },
-			  {
 				"name": "Internal server error",
 				"status": "Internal Server Error",
 				"code": 500,
@@ -1329,18 +1305,6 @@
 				"status": "Unauthorized",
 				"code": 401,
 				"body": "{\n  \"message\": \"Unauthorized access\"\n}",
-				"header": [
-				  {
-					"key": "Content-Type",
-					"value": "application/json"
-				  }
-				]
-			  },
-			  {
-				"name": "Operator not found",
-				"status": "Not Found",
-				"code": 404,
-				"body": "{\n  \"message\": \"Operator not found\"\n}",
 				"header": [
 				  {
 					"key": "Content-Type",
