@@ -43,7 +43,37 @@ Additionally, the software includes an interactive map that provides information
 
 ## Installation Instructions
 
+1. git clone "https://github.com/ntua/softeng24-26.git".
+2. Install python, pip.
+3. Install node.js, npm.
+4. Install MySQL, MySQL Workbench.
+5. Go to "softeng24-26\back-end" and run: "pip install -r requirements.txt".
+6. Go to "softeng24-26\cli-client and run: "pip install -r requirements.txt".
+7. Go to "softeng24-26\front-end\my-app and run npm install.
+
+## Setup Instructions
+
+1. Establish a new MySQL connection.
+2. Run the schema.sql file in MySQL Workbench.
+3. Go to config.py and modify the database URI in line 9 to match your connection details.
+4. Go to "softeng24-26\back-end" and run: "python run.py".
+5. Open Windows Defender Firewall and go to inbound rules tab, click new rule, port, next and in specific local port write 5173, next, next, finish.
+6. Go to "softeng24-26\front-end\my-app" and run: "npm run dev".
+7. Go to environment variables and add to the path variables: "softeng24-26\cli-client".
+
 ## Usage Instructions
+
+-**API base URL:** https://{{host}}:9115/api
+
+-**Front-end base URL:** http://{{host}}:5173
+
+-**CLI commands:** run "se2426 --help"
+
+## Deployed Services
+
+-**Back-end server:** https://softeng2426.hopto.org/
+
+-**Front-end server:** https://softeng24-26.vercel.app/
 
 ## Developers
 
