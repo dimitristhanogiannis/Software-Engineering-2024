@@ -34,8 +34,11 @@ Additionally, the software includes an interactive map that provides information
 ## Development Stack
 
 -**database:** MySQL
+
 -**back-end:** Python Flask
+
 -**cli-client**: Python
+
 -**front-end:** React, Vite
 
 ## Installation Instructions
