@@ -79,7 +79,10 @@ Additionally, the software includes an interactive map that provides information
 
 This project was created by:
 
-Dimitrios Thanogiannis
-Dimitrios Karatzanos
-Sotirios Dareiotis
-Emmanouil Charalampos Papalexandrakis
+**Dimitrios Thanogiannis:** Back-end developer
+
+**Dimitrios Karatzanos:** Back-end developer
+
+**Sotirios Dareiotis:** Data engineer and cli operations developer
+
+**Emmanouil Charalampos Papalexandrakis:** Front-end developer
