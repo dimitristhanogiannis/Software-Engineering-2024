@@ -444,7 +444,7 @@ def toll_station_passes(toll_station_id, date_from, date_to, user_id=None, is_ad
         # Check if toll exists
         toll = Toll.query.get(toll_station_id)
         if not toll:
-            return {"message": "Toll station not found"}, 404
+            return {"message": "Toll station not found"}, 400
 
         # Check authorization if not admin
         if not is_admin:
