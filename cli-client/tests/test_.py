@@ -47,6 +47,37 @@ def test_healthcheck(runner):
     assert result.exit_code == 0
     assert "OK" in result.output  # Check if healthcheck text is part of output
 
+def test_resetstations(runner):
+    """Test the resetstations command."""
+    runner.invoke(cli, ['login', '--username', 'admin', '--passw', 'freepasses4all'])
+
+    result = runner.invoke(cli, ['resetstations'])
+    runner.invoke(cli, ['logout'])
+    assert result.exit_code == 0
+    assert 'Toll station data reset successfully' in result.output
+
+def test_resetpasses(runner):
+    """Test the resetpasses command."""
+    runner.invoke(cli, ['login', '--username', 'admin', '--passw', 'freepasses4all'])
+
+    result = runner.invoke(cli, ['resetpasses'])
+    runner.invoke(cli, ['logout'])
+    
+    assert result.exit_code == 0
+    assert 'Pass data reset successfully' in result.output
+
+def test_addpasses(runner):
+    """Test the addpasses functionality"""
+    # Simulate a login
+    runner.invoke(cli, ['login', '--username', 'admin', '--passw', 'freepasses4all'])
+
+    # Test addpasses command with a valid CSV file
+    result = runner.invoke(cli, ['admin', '--addpasses', '--source', 'passes-sample.csv'])
+    runner.invoke(cli, ['logout'])
+    # Check if the file upload was successful
+    assert result.exit_code == 0
+    assert "Passes uploaded successfully" in result.output
+
 def test_tollstationpasses_1(runner):
     """Test the tollstationpasses functionality"""
     # Simulate a login
@@ -141,37 +172,3 @@ def test_passescost_2(runner):
 
     assert result.exit_code == 0
     assert '{' in result.output  
-
-
-def test_resetpasses(runner):
-    """Test the resetpasses command."""
-    runner.invoke(cli, ['login', '--username', 'admin', '--passw', 'freepasses4all'])
-
-    result = runner.invoke(cli, ['resetpasses'])
-    runner.invoke(cli, ['logout'])
-    
-    assert result.exit_code == 0
-    assert 'Pass data reset successfully' in result.output
-
-
-def test_addpasses(runner):
-    """Test the addpasses functionality"""
-    # Simulate a login
-    runner.invoke(cli, ['login', '--username', 'admin', '--passw', 'freepasses4all'])
-
-    # Test addpasses command with a valid CSV file
-    result = runner.invoke(cli, ['admin', '--addpasses', '--source', 'passes-sample.csv'])
-    runner.invoke(cli, ['logout'])
-    # Check if the file upload was successful
-    assert result.exit_code == 0
-    assert "Passes uploaded successfully" in result.output
-
-
-def test_resetstations(runner):
-    """Test the resetstations command."""
-    runner.invoke(cli, ['login', '--username', 'admin', '--passw', 'freepasses4all'])
-
-    result = runner.invoke(cli, ['resetstations'])
-    runner.invoke(cli, ['logout'])
-    assert result.exit_code == 0
-    assert 'Toll station data reset successfully' in result.output
