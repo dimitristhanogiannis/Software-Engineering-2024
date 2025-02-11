@@ -15,7 +15,7 @@ CREATE TABLE soft_eng_tolls.`users` (
 CREATE TABLE soft_eng_tolls.`admin` (
   user_id INT NOT NULL,
   PRIMARY KEY (user_id),
-  FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE
+  FOREIGN KEY (user_id) REFERENCES users (user_id)
 );
 
 -- Operator Table
@@ -25,9 +25,8 @@ CREATE TABLE soft_eng_tolls.`operator` (
   operator_name VARCHAR(255) NULL,
   operator_email VARCHAR(100) NOT NULL,
   PRIMARY KEY (user_id),
-  FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE,
-  CONSTRAINT operator_name_uniq UNIQUE (operator_name),
-  CONSTRAINT operator_id_uniq UNIQUE (operator_id)
+  FOREIGN KEY (user_id) REFERENCES users (user_id),
+  CONSTRAINT operator_name_uniq UNIQUE (operator_name)
 );
 
 -- Toll Table
@@ -50,8 +49,6 @@ CREATE TABLE soft_eng_tolls.`toll` (
   PRIMARY KEY (toll_id),
   CONSTRAINT toll_name_uniq UNIQUE (toll_name)
 );
-CREATE INDEX idx_toll_toll_operator_id ON `toll` (toll_operator_id);
-
 
 -- Tag Table
 CREATE TABLE soft_eng_tolls.`tag` (
@@ -60,7 +57,6 @@ CREATE TABLE soft_eng_tolls.`tag` (
   tag_operator_id VARCHAR(4) NULL,
   PRIMARY KEY (tag_ref)
 );
-CREATE INDEX idx_tag_tag_operator_id ON `tag` (tag_operator_id);
 
 -- Pass Table
 CREATE TABLE soft_eng_tolls.`pass` (
@@ -71,36 +67,27 @@ CREATE TABLE soft_eng_tolls.`pass` (
     tag_operator_id VARCHAR(4) NULL,
     charge DECIMAL(10, 2) NULL,
     PRIMARY KEY (pass_id),
-    FOREIGN KEY (tag_ref) REFERENCES tag (tag_ref) ON DELETE CASCADE,
-    FOREIGN KEY (toll_id) REFERENCES toll (toll_id) ON DELETE CASCADE
+    FOREIGN KEY (tag_ref) REFERENCES tag (tag_ref),
+    FOREIGN KEY (toll_id) REFERENCES toll (toll_id) ON DELETE CASCADE  -- Modified line
 );
-
-CREATE INDEX idx_pass_timestmp ON `pass` (timestmp);
-CREATE INDEX idx_pass_toll_id ON `pass` (toll_id);
-CREATE INDEX idx_pass_tag_ref ON `pass` (tag_ref);
-CREATE INDEX idx_pass_tag_operator_id ON `pass` (tag_operator_id);
 
 -- Operator Delinquency Table
-CREATE TABLE soft_eng_tolls.`operator_delinquency` (
-  debtor_id VARCHAR(4),
-  creditor_id VARCHAR(4),
+CREATE TABLE soft_eng_tolls.`operator_deliquency` (
+  debtor_user_id INT,
+  creditor_user_id INT,
   debt DECIMAL(10, 2),
   day TIMESTAMP(6),
-  PRIMARY KEY (debtor_id, creditor_id, day),
-  FOREIGN KEY (debtor_id) REFERENCES operator(operator_id) 
-    ON DELETE CASCADE,
-  FOREIGN KEY (creditor_id) REFERENCES operator(operator_id)
-    ON DELETE CASCADE
+  FOREIGN KEY (debtor_user_id) REFERENCES operator (user_id),
+  FOREIGN KEY (creditor_user_id) REFERENCES operator (user_id)
 );
-
 
 -- Tag-Operator Relationship
 CREATE TABLE soft_eng_tolls.`tag_has_operator` (
   user_id INT NOT NULL,
   tag_ref VARCHAR(10) NOT NULL,
   PRIMARY KEY (user_id, tag_ref), 
-  FOREIGN KEY (user_id) REFERENCES operator (user_id) ON DELETE CASCADE,
-  FOREIGN KEY (tag_ref) REFERENCES tag (tag_ref) ON DELETE CASCADE
+  FOREIGN KEY (user_id) REFERENCES operator (user_id),
+  FOREIGN KEY (tag_ref) REFERENCES tag (tag_ref)
 );
 
 -- Toll-Operator Relationship
@@ -109,7 +96,7 @@ CREATE TABLE soft_eng_tolls.`toll_belongsto_operator` (
   user_id INT NOT NULL,
   PRIMARY KEY (toll_id, user_id),
   FOREIGN KEY (toll_id) REFERENCES toll (toll_id) ON DELETE CASCADE ,
-  FOREIGN KEY (user_id) REFERENCES operator (user_id) ON DELETE CASCADE
+  FOREIGN KEY (user_id) REFERENCES operator (user_id)
 );
 
 -- Trigger for updating tables on pass insertion
@@ -196,66 +183,9 @@ END$$
 
 DELIMITER ;
 
-
-
-DELIMITER $$
-
-CREATE TRIGGER insert_pass_creates_delinquency
-AFTER INSERT ON pass
-FOR EACH ROW
-BEGIN
-    DECLARE creditor_operator_id VARCHAR(4);
-    DECLARE valid_debtor BOOLEAN;
-    DECLARE valid_creditor BOOLEAN;
-
-    -- Get the operator_id (creditor) who owns the toll
-    SELECT toll_operator_id 
-    INTO creditor_operator_id
-    FROM toll 
-    WHERE toll_id = NEW.toll_id;
-
-    -- Verify both operators exist
-    SELECT EXISTS(SELECT 1 FROM operator WHERE operator_id = NEW.tag_operator_id) INTO valid_debtor;
-    SELECT EXISTS(SELECT 1 FROM operator WHERE operator_id = creditor_operator_id) INTO valid_creditor;
-
-    -- If both operators exist and are different, create/update delinquency record
-    IF valid_debtor AND valid_creditor AND NEW.tag_operator_id != creditor_operator_id THEN
-        -- Check if there's an existing delinquency record for today
-        IF EXISTS (
-            SELECT 1 
-            FROM operator_delinquency 
-            WHERE debtor_id = NEW.tag_operator_id 
-            AND creditor_id = creditor_operator_id
-            AND DATE(day) = DATE(NEW.timestmp)
-        ) THEN
-            -- Update existing record
-            UPDATE operator_delinquency 
-            SET debt = debt + NEW.charge
-            WHERE debtor_id = NEW.tag_operator_id 
-            AND creditor_id = creditor_operator_id
-            AND DATE(day) = DATE(NEW.timestmp);
-        ELSE
-            -- Create new record
-            INSERT INTO operator_delinquency (
-                debtor_id,
-                creditor_id,
-                debt,
-                day
-            ) VALUES (
-                NEW.tag_operator_id,
-                creditor_operator_id,
-                NEW.charge,
-                NEW.timestmp
-            );
-        END IF;
-    END IF;
-END$$
-
-DELIMITER ;
-
 -- Insert an admin user
 INSERT INTO soft_eng_tolls.users (user_id, username, password)
-VALUES (1, 'admin', 'freepasses4all');
+VALUES (1, 'adminuser', 'adminpassword');
 
 INSERT INTO soft_eng_tolls.admin (user_id)
 VALUES (1);
