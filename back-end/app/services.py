@@ -194,7 +194,8 @@ def logout_service(auth_header):
             "error": str(e)
         }, 500
 
-
+def get_db_connection():
+    return str(db.engine.url)
 
 def healthcheck_service():
     """
@@ -202,32 +203,33 @@ def healthcheck_service():
     to count the number of toll stations, tags, and passes.
     """
     try:
-        # Query the database to get the counts of toll stations, tags, and passes
+        # Retrieve the current database connection string dynamically.
+        db_connection = get_db_connection()
+        
+        # Query the database to get the counts of toll stations, tags, and passes.
         n_stations = db.session.query(Toll).count()
         n_tags = db.session.query(Tag).count()
         n_passes = db.session.query(Pass).count()
 
-        # If everything is successful, return status OK along with dbconnection and counts
+        # Return status OK along with the connection info and counts.
         return {
             "status": "OK",
-            "dbconnection": "avnadmin@mysql-22581c37-softeng2426.g.aivencloud.com:11653",
+            "dbconnection": db_connection,
             "n_stations": n_stations,
             "n_tags": n_tags,
             "n_passes": n_passes
         }
 
     except SQLAlchemyError as e:
-        # In case of a database error, return failed status and dbconnection, with error message
         return {
             "status": "failed",
-            "dbconnection": "avnadmin@mysql-22581c37-softeng2426.g.aivencloud.com:11653",
+            "dbconnection": get_db_connection(),
             "error": f"Database error: {str(e)}"
         }
     except Exception as e:
-        # In case of an unexpected error, return failed status and dbconnection, with error message
         return {
             "status": "failed",
-            "dbconnection": "avnadmin@mysql-22581c37-softeng2426.g.aivencloud.com:11653",
+            "dbconnection": get_db_connection(),
             "error": f"Unexpected error: {str(e)}"
         }
 
@@ -506,18 +508,28 @@ def pass_analysis(stationOpID, tagOpID, date_from, date_to, user_id=None, is_adm
         except ValueError:
             return {"message": "Invalid date format. Use YYYYMMDD"}, 400
 
+        # Validate operator IDs existence in the database.
+        # (Assumes an Operator model exists that stores operator records.)
+        station_operator = Operator.query.filter_by(operator_id=stationOpID).first()
+        if not station_operator:
+            return {"message": "this OpID does not exist"}, 400
+
+        tag_operator = Operator.query.filter_by(operator_id=tagOpID).first()
+        if not tag_operator:
+            return {"message": "this OpID does not exist"}, 400
+
         # Check authorization if not admin
         if not is_admin:
-            # Check if the user has access to either stationOpID or tagOpID
+            # Check if the user has access to stationOpID (or tagOpID if needed)
             has_station_access = TollBelongsToOperator.query.filter_by(
                 user_id=user_id
             ).join(Toll).filter(Toll.toll_operator_id == stationOpID).first()
-            # Assuming you have a TagHasOperator model for user-tagOp relationships
-            #has_tag_access = TagHasOperator.query.filter_by(
-            #    user_id=user_id
-            #).join(Tag).filter(Tag.tag_operator_id == tagOpID).first()
+            # If you also want to check tag operator access, you might do:
+            # has_tag_access = TagHasOperator.query.filter_by(
+            #     user_id=user_id
+            # ).join(Tag).filter(Tag.tag_operator_id == tagOpID).first()
 
-            #if not has_station_access and not has_tag_access:
+            # For now, we are only checking station operator access.
             if not has_station_access:
                 return {"message": "Unauthorized access to this data"}, 401
 
