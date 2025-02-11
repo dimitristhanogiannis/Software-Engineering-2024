@@ -47,7 +47,7 @@ Additionally, the software includes an interactive map that provides information
 2. Install python, pip.
 3. Install node.js, npm.
 4. Install MySQL, MySQL Workbench.
-5. Install Vite .
+5. Install Vite.
 
 6. Go to "softeng24-26\back-end" and run: "pip install -r requirements.txt".
 7. Go to "softeng24-26\cli-client and run: "pip install -r requirements.txt".
